@@ -25,7 +25,7 @@ there are no cycles (`snapshots` refers to the engine only for type checking).
  L6  islands
  L5  engine
  L4  replacement
- L3  evaluation  reproduction  progress  migration  snapshots  nsga3  plotting
+ L3  evaluation  reproduction  progress  migration  snapshots  nsga3  plotting  presets
  L2  config  fitness  multiobjective  statistics  checkpoint  metrics  export
      representations/{real, integer, binary, permutation}
      (representations/mixed builds on real: L3)
@@ -60,6 +60,7 @@ there are no cycles (`snapshots` refers to the engine only for type checking).
 | `metrics` | Multi-objective quality indicators: hypervolume, IGD, GD |
 | `export` | CSV export of per-generation statistics and of individuals / Pareto fronts |
 | `plotting` | Optional matplotlib plots (convergence, Pareto fronts); matplotlib is imported lazily |
+| `presets` | `recommend_settings`: measured starting settings for a problem description |
 
 The engine depends on the abstract `Representation` only, never on a concrete
 genome class, so a new genome type touches no other module. The components are

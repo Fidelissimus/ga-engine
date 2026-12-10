@@ -459,6 +459,33 @@ print(result.best_fitness)
 
 ## 9. Tuning the search
 
+**A measured starting point.** `recommend_settings` from `ga_engine.presets`
+turns a problem description into engine and run arguments. It sizes the
+population, picks inversion mutation for permutations, and turns on duplicate
+elimination for several objectives. From three objectives on it chooses NSGA-III
+with a covering population. With an evaluation budget it also sets
+`max_generations`. Each choice comes with a note citing the measurement behind
+it:
+
+```python
+from ga_engine import GeneticAlgorithm, RealRepresentation
+from ga_engine.benchmarks import rastrigin
+from ga_engine.presets import recommend_settings
+
+rep = RealRepresentation(6, (-5.12, 5.12))
+preset = recommend_settings(rep, objectives=1, evaluations=6000, seed=1)
+print(preset.engine_kwargs, preset.run_kwargs)
+
+ga = GeneticAlgorithm(representation=rep, fitness_function=rastrigin, **preset.engine_kwargs)
+result = ga.run(**preset.run_kwargs)
+print(result.evaluations <= 6000)
+```
+
+```output
+{'population_size': 60, 'rng_seed': 1} {'max_generations': 99}
+True
+```
+
 Rules of thumb, not guarantees (genetic algorithms are stochastic and problems differ, so run several seeds for anything important):
 
 | Symptom | Things to try |

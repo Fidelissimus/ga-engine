@@ -17,6 +17,7 @@ sections at the end, which name their module.
 - **Utilities**: [`enable_console_logging`](#enable_console_logging)
 - **Test problems** (`ga_engine.benchmarks`): [`sphere`](#sphere), [`rastrigin`](#rastrigin), [`rosenbrock`](#rosenbrock), [`ackley`](#ackley), [`zdt1`](#zdt1), [`zdt1_pareto_front`](#zdt1_pareto_front), [`dtlz2`](#dtlz2), [`dtlz2_pareto_front`](#dtlz2_pareto_front), [`onemax`](#onemax), [`KnapsackProblem`](#class-knapsackproblem), [`TspProblem`](#class-tspproblem)
 - **Quality metrics** (`ga_engine.metrics`): [`hypervolume`](#hypervolume), [`igd`](#igd), [`gd`](#gd), [`objective_matrix`](#objective_matrix)
+- **Recommended settings** (`ga_engine.presets`): [`recommend_settings`](#recommend_settings), [`Preset`](#class-preset)
 - **CSV export** (`ga_engine.export`): [`stats_to_csv`](#stats_to_csv), [`individuals_to_csv`](#individuals_to_csv), [`read_stats_csv`](#read_stats_csv)
 - **Plotting** (`ga_engine.plotting`): [`plot_convergence`](#plot_convergence), [`plot_pareto_front`](#plot_pareto_front)
 - **NSGA-III reference directions** (`ga_engine.nsga3`): [`reference_directions`](#reference_directions), [`direction_count`](#direction_count), [`default_partitions`](#default_partitions)
@@ -1723,6 +1724,59 @@ Convert a front (array, individuals or a ``RunResult``) to an ``(n, m)`` float a
 **Raises**
 
 - `ConfigurationError`: If the result has no Pareto front, or the values do not form a two-dimensional numeric array.
+
+## Recommended settings
+
+Importable from `ga_engine.presets`. Starting settings derived from the problem description.
+
+### `recommend_settings`
+
+```python
+recommend_settings(
+    representation: Representation,
+    *,
+    objectives: int = 1,
+    evaluations: Optional[int] = None,
+    seed: Optional[int] = None,
+) -> Preset
+```
+
+Recommend engine and run settings for a problem.
+
+**Args**
+
+- `representation`: The genome the problem uses.
+- `objectives`: Number of objectives the fitness function returns (1 for a single number).
+- `evaluations`: Total evaluation budget; when given, ``max_generations`` is derived from it.
+- `seed`: Optional ``rng_seed`` to include.
+
+**Returns**
+
+- A `Preset`.
+
+**Raises**
+
+- `ConfigurationError`: If ``objectives`` or ``evaluations`` is not a positive integer, or the budget is smaller than one population.
+
+### class `Preset`
+
+*Defined in `ga_engine.presets`.*
+
+```python
+Preset(
+    engine_kwargs: Dict[str, Any] = <factory>,
+    run_kwargs: Dict[str, Any] = <factory>,
+    notes: List[str] = <factory>,
+) -> None
+```
+
+Recommended settings and the reasons for them.
+
+**Attributes**
+
+- `engine_kwargs`: Keyword arguments for ``GeneticAlgorithm`` (everything except ``representation`` and ``fitness_function``).
+- `run_kwargs`: Keyword arguments for ``run()`` (``max_generations`` when an evaluation budget was given).
+- `notes`: One sentence per decision, for logs or a notebook.
 
 ## CSV export
 

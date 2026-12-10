@@ -605,7 +605,7 @@ library logs to the `"ga_engine"` logger and never configures logging itself.
 
 | Situation | Recommendation |
 | --- | --- |
-| Unsure | Start with defaults; `population_size` 50-100 for ~10 variables; `max_generations` 200-500; `rng_seed` fixed |
+| Unsure | `preset = recommend_settings(rep, objectives=k, evaluations=budget)` (`from ga_engine.presets import recommend_settings`), then `GeneticAlgorithm(representation=rep, fitness_function=f, **preset.engine_kwargs).run(**preset.run_kwargs)`; or start with defaults, `population_size` 50-100 for ~10 variables, `max_generations` 200-500, `rng_seed` fixed |
 | Premature convergence | Larger population, higher `mutation_prob`, `restart_on_stagnation`, or `IslandModel` |
 | Slow convergence | Smaller population, `adaptive_mutation=True` |
 | Integer genes converge slowly | Keep the default `mutation_prob` (1.0; 0.1 found the optimum of a small test for only 15 of 30 seeds, the default for 27); `MutationMethod.CREEP` for ordinal values, `RANDOM_RESET` for categorical |

@@ -65,6 +65,12 @@ SUBMODULES: Sequence[Tuple[str, str, Sequence[str], str]] = (
         "Importable from `ga_engine.metrics`. Indicators for multi-objective results (minimisation).",
     ),
     (
+        "Recommended settings",
+        "ga_engine.presets",
+        ("recommend_settings", "Preset"),
+        "Importable from `ga_engine.presets`. Starting settings derived from the problem description.",
+    ),
+    (
         "CSV export",
         "ga_engine.export",
         ("stats_to_csv", "individuals_to_csv", "read_stats_csv"),
