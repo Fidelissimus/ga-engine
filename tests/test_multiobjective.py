@@ -3,14 +3,18 @@ import unittest
 
 import numpy as np
 
+from ga_engine import multiobjective
 from ga_engine.fitness import FitnessComparator
 from ga_engine.models import Individual
 from ga_engine.multiobjective import (
     assign_crowding_distance,
     assign_rank_and_crowding,
     dominance_matrix,
+    fronts_from_arrays,
+    matrix_fronts,
     non_dominated_fronts,
     nsga2_order,
+    sequential_fronts,
 )
 
 
@@ -56,6 +60,68 @@ class FrontTests(unittest.TestCase):
 
     def test_empty(self):
         self.assertEqual(non_dominated_fronts([]), [])
+
+
+class SequentialSortTests(unittest.TestCase):
+    """The memory-light sort must give exactly the matrix sort's fronts."""
+
+    def random_case(self, rng, count, objectives, infeasible_share=0.3):
+        fitness = np.round(rng.random((count, objectives)) * 4, 1)  # rounding creates ties/duplicates
+        fitness[rng.random((count, objectives)) < 0.02] = np.inf  # failed evaluations
+        violation = np.where(
+            rng.random(count) < infeasible_share, np.round(rng.random(count) * 3, 1) + 0.1, 0.0
+        )
+        return fitness, violation
+
+    def test_matches_matrix_sort_on_random_data(self):
+        rng = np.random.default_rng(4)
+        for objectives in (2, 3, 5):
+            for count in (1, 2, 7, 60, 300):
+                for share in (0.0, 0.3, 1.0):
+                    fitness, violation = self.random_case(rng, count, objectives, share)
+                    with self.subTest(m=objectives, n=count, infeasible=share):
+                        self.assertEqual(
+                            sequential_fronts(fitness, violation), matrix_fronts(fitness, violation)
+                        )
+
+    def test_dispatch_threshold(self):
+        rng = np.random.default_rng(5)
+        fitness, violation = self.random_case(rng, 50, 2)
+        original = multiobjective.MATRIX_SORT_LIMIT
+        self.addCleanup(setattr, multiobjective, "MATRIX_SORT_LIMIT", original)
+        multiobjective.MATRIX_SORT_LIMIT = 10
+        self.assertEqual(fronts_from_arrays(fitness, violation), matrix_fronts(fitness, violation))
+
+    def test_large_population_is_sorted_without_the_quadratic_matrix(self):
+        rng = np.random.default_rng(6)
+        count = 20_000  # the matrix sort would need ~1.2 GB of temporary booleans here
+        fitness = rng.random((count, 3))
+        fronts = fronts_from_arrays(fitness, np.zeros(count))
+        self.assertEqual(sorted(i for front in fronts for i in front), list(range(count)))
+        sample = rng.choice(count, 300, replace=False)
+        subset_fronts = matrix_fronts(fitness[sample], np.zeros(300))
+        rank = {i: r for r, front in enumerate(fronts) for i in front}
+        # Within the sample, dominance must agree with the full ranking: a dominator ranks earlier.
+        dominates = dominance_matrix(fitness[sample], np.zeros(300))
+        for a, b in zip(*np.nonzero(dominates)):
+            self.assertLess(rank[int(sample[a])], rank[int(sample[b])])
+        self.assertGreater(len(subset_fronts), 1)
+
+    def test_engine_results_do_not_depend_on_the_algorithm(self):
+        from ga_engine import GeneticAlgorithm, RealRepresentation
+        from ga_engine.benchmarks import zdt1
+
+        def run():
+            return GeneticAlgorithm(
+                40, RealRepresentation(5, (0, 1)), zdt1, multi_objective=True, rng_seed=3
+            ).run(max_generations=15)
+
+        expected = run()
+        original = multiobjective.MATRIX_SORT_LIMIT
+        self.addCleanup(setattr, multiobjective, "MATRIX_SORT_LIMIT", original)
+        multiobjective.MATRIX_SORT_LIMIT = 0
+        got = run()
+        self.assertEqual([i.fitness for i in got.pareto_front], [i.fitness for i in expected.pareto_front])
 
 
 class CrowdingTests(unittest.TestCase):

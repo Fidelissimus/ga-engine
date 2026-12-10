@@ -96,9 +96,12 @@ between components.
 repairs, casts to the canonical dtype and re-validates. The engine never needs
 to know what "valid" means for a genome, and checkpoint loading uses the same path.
 
-**Vectorised non-dominated sorting.** The dominance relation is one `(n, n)`
-boolean matrix computed with NumPy: `O(n² · m)` time and memory. See the limits in
-the README.
+**Two non-dominated sorts.** Up to `MATRIX_SORT_LIMIT` (1 500) individuals the
+dominance relation is one `(n, n)` boolean matrix computed with NumPy (`O(n² · m)`
+time and memory, fastest at usual sizes). Larger populations use an efficient
+non-dominated sort with binary search (ENS-BS), which needs `O(n · m)` memory.
+The two give identical fronts, which a test checks on random data with ties,
+infinities and infeasible solutions, so the choice never changes a run.
 
 **Survivors are built from indices.** `SurvivalPolicy` ranks `parents + offspring`
 and assembles survivors from the ranking, so a survivor's age follows from where

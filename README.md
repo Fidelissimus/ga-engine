@@ -231,8 +231,9 @@ Not verified:
 - macOS.
 - Parallel *speed-up*: the development machine had one CPU core, so only result
   equality with serial evaluation was checked.
-- Multi-objective populations beyond a few thousand individuals (non-dominated
-  sorting needs O(n² · m) memory).
+- Multi-objective runs with very large populations: sorting is tested up to
+  20 000 individuals (memory O(n · m) above 1 500), but crowding distance and
+  survival have not been profiled at that size.
 
 Design limits: islands run one after another in a single process (each island can
 still evaluate in parallel); genomes are homogeneous (all real, all integer, ...);

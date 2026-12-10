@@ -1,10 +1,15 @@
 """NSGA-II machinery: constrained dominance, fronts and crowding distance.
 
-The dominance relation is computed as one vectorised ``(n, n)`` boolean matrix,
-so sorting a population costs ``O(n^2 * m)`` NumPy work instead of ``O(n^2)``
-Python-level function calls. Memory is ``O(n^2 * m)`` booleans; for populations
-beyond a few thousand individuals consider splitting the problem across
-islands.
+Two interchangeable algorithms partition a population into fronts:
+
+* up to :data:`MATRIX_SORT_LIMIT` individuals, the dominance relation is one
+  vectorised ``(n, n)`` boolean matrix: ``O(n^2 * m)`` NumPy work and memory,
+  fastest for the population sizes genetic algorithms usually use;
+* above it, an efficient non-dominated sort with binary search (ENS-BS, Zhang
+  et al. 2015) needs only ``O(n * m)`` memory, so populations of tens of
+  thousands of individuals can be sorted.
+
+Both produce identical fronts (each front's indices in ascending order).
 """
 
 from __future__ import annotations
@@ -49,6 +54,13 @@ def _arrays(population: Sequence[Individual]) -> "tuple[np.ndarray, np.ndarray]"
     return fitness, violation
 
 
+#: Largest population sorted with the ``(n, n)`` dominance matrix; larger ones
+#: use the memory-light sequential algorithm. Measured on random 2- and
+#: 3-objective data, the two take about as long at 1000-2000 individuals; at
+#: 4000 the sequential sort is ~2.3x faster and needs no quadratic memory.
+MATRIX_SORT_LIMIT = 1500
+
+
 def non_dominated_fronts(population: Sequence[Individual]) -> List[List[int]]:
     """Partition a population into successive non-dominated fronts.
 
@@ -56,16 +68,83 @@ def non_dominated_fronts(population: Sequence[Individual]) -> List[List[int]]:
         population: Evaluated individuals with equally sized fitness tuples.
 
     Returns:
-        Fronts as lists of indices into ``population``; front 0 is the Pareto set.
+        Fronts as lists of indices into ``population`` (ascending within each
+        front); front 0 is the Pareto set.
 
     Raises:
         RuntimeError: If the dominance relation contains a cycle (impossible for
             valid inputs; guards against corrupted data).
     """
-    count = len(population)
-    if count == 0:
+    if len(population) == 0:
         return []
     fitness, violation = _arrays(population)
+    return fronts_from_arrays(fitness, violation)
+
+
+def fronts_from_arrays(fitness: np.ndarray, violation: np.ndarray) -> List[List[int]]:
+    """Non-dominated fronts of ``(n, m)`` objectives and ``(n,)`` violations.
+
+    Chooses the matrix algorithm up to :data:`MATRIX_SORT_LIMIT` rows and the
+    sequential one above; see the module docstring.
+    """
+    if len(fitness) == 0:
+        return []
+    if len(fitness) <= MATRIX_SORT_LIMIT:
+        return matrix_fronts(fitness, violation)
+    return sequential_fronts(fitness, violation)
+
+
+def sequential_fronts(fitness: np.ndarray, violation: np.ndarray) -> List[List[int]]:
+    """Constrained non-dominated sorting in ``O(n * m)`` memory.
+
+    Feasible solutions are sorted lexicographically by their objectives, so no
+    solution can dominate one that precedes it; each is then placed in the
+    first front none of whose members dominates it, found by binary search
+    (a solution dominated by a member of front ``k`` is dominated by a member
+    of every earlier front). Infeasible solutions follow, one front per
+    distinct violation value in increasing order, as constrained dominance
+    compares them by violation only.
+    """
+    feasible = np.flatnonzero(violation <= 0.0)
+    fronts: List[List[int]] = []
+    if feasible.size:
+        values = fitness[feasible]
+        keys = tuple(values[:, column] for column in reversed(range(values.shape[1])))
+        members: List[List[int]] = []  # positions into ``values`` per front
+        for position in np.lexsort(keys).tolist():
+            point = values[position]
+            low, high = 0, len(members)
+            while low < high:
+                middle = (low + high) // 2
+                front_values = values[members[middle]]
+                dominated = np.any(
+                    np.all(front_values <= point, axis=1) & np.any(front_values < point, axis=1)
+                )
+                if dominated:
+                    low = middle + 1
+                else:
+                    high = middle
+            if low == len(members):
+                members.append([position])
+            else:
+                members[low].append(position)
+        fronts.extend(sorted(feasible[front].tolist()) for front in members)
+    infeasible = np.flatnonzero(violation > 0.0)
+    if infeasible.size:
+        levels, groups = np.unique(violation[infeasible], return_inverse=True)
+        groups = groups.reshape(-1)
+        for level in range(len(levels)):
+            fronts.append(sorted(infeasible[groups == level].tolist()))
+    return fronts
+
+
+def matrix_fronts(fitness: np.ndarray, violation: np.ndarray) -> List[List[int]]:
+    """Constrained non-dominated sorting with the vectorised ``(n, n)`` dominance matrix.
+
+    Raises:
+        RuntimeError: If the dominance relation contains a cycle.
+    """
+    count = len(fitness)
     dominates = dominance_matrix(fitness, violation)
     dominated_by = dominates.sum(axis=0)
     remaining = np.ones(count, dtype=bool)

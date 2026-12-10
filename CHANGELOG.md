@@ -23,6 +23,10 @@ All notable changes are documented here. The format follows
 - Faster generations: genome validation no longer runs twice per genome, and
   the real, integer and binary checks use one combined comparison (about 25 %
   less time per generation on a 10-D sphere; results are unchanged).
+- Multi-objective populations above 1 500 individuals are sorted with an
+  efficient non-dominated sort (ENS-BS) in `O(n · m)` memory instead of the
+  `(n, n)` dominance matrix; 20 000 individuals sort without the ~1.2 GB the
+  matrix needed. Fronts, and therefore results, are identical.
 
 ### Fixed
 
