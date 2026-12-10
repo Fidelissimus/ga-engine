@@ -15,6 +15,13 @@ All notable changes are documented here. The format follows
 - `SelectionMethod.RANK` gives individuals of equal quality equal weights
   (average rank) instead of favouring those earlier in the population.
 - Seeded runs that use `RANK` selection produce different results than before.
+- Loading a multi-objective checkpoint whose individuals have inconsistent
+  objective counts now raises `CheckpointError` during validation. Previously it
+  failed halfway through installing the state, leaving the engine partly
+  overwritten despite the all-or-nothing guarantee.
+- Malformed checkpoint files (a JSON file whose top level is not an object, an
+  NPZ file whose population arrays differ in length) now raise
+  `CheckpointError` instead of `AttributeError` or `IndexError`.
 
 ## [1.0.0] - 2026-11-19
 

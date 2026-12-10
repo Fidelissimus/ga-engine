@@ -9,7 +9,7 @@ the (already validated) state.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional, Sequence
 
 from .checkpoint import CHECKPOINT_VERSION, EngineSnapshot
 from .errors import CheckpointError
@@ -95,11 +95,37 @@ def validate_snapshot(engine: "GeneticAlgorithm", snapshot: EngineSnapshot) -> N
             )
         if isinstance(member.fitness, tuple) != engine.multi_objective:
             raise CheckpointError("Checkpoint fitness shape does not match the objective mode")
+    if engine.multi_objective:
+        _check_objective_counts(members, snapshot.objective_count)
     try:
         probe = type(engine.rng.bit_generator)()
         probe.state = snapshot.rng_state
     except (ValueError, KeyError, TypeError) as exc:
         raise CheckpointError(f"Checkpoint random state is incompatible: {exc}") from exc
+
+
+def _check_objective_counts(members: Sequence[Individual], declared: Optional[int]) -> None:
+    """Require one consistent objective count (>= 2) across multi-objective members.
+
+    Without this check an inconsistent file would pass validation and fail
+    during :func:`install_snapshot`, leaving the engine partly overwritten.
+
+    Raises:
+        CheckpointError: If the counts differ, are below two, or disagree with
+            the snapshot's declared ``objective_count``.
+    """
+    counts = {len(member.fitness) for member in members}  # type: ignore[arg-type]
+    if len(counts) > 1:
+        raise CheckpointError(
+            f"Checkpoint individuals have different objective counts: {sorted(counts)}"
+        )
+    count = counts.pop() if counts else None
+    if count is not None and count < 2:
+        raise CheckpointError("Checkpoint multi-objective fitness has fewer than two objectives")
+    if count is not None and declared is not None and count != declared:
+        raise CheckpointError(
+            f"Checkpoint objective_count {declared} does not match its individuals ({count})"
+        )
 
 
 def _canonical(engine: "GeneticAlgorithm", individual: Individual) -> Individual:

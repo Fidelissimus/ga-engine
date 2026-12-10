@@ -271,7 +271,15 @@ def read_snapshot(path: PathLike) -> EngineSnapshot:
         raise CheckpointError("Checkpoint path must end with .npz or .json")
     try:
         return _read_json(source) if suffix == ".json" else _read_npz(source)
-    except (ValueError, KeyError, TypeError, EOFError, zipfile.BadZipFile) as exc:
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        IndexError,
+        AttributeError,
+        EOFError,
+        zipfile.BadZipFile,
+    ) as exc:
         if isinstance(exc, CheckpointError):
             raise
         raise CheckpointError(f"Malformed checkpoint {source}: {type(exc).__name__}: {exc}") from exc
@@ -299,6 +307,8 @@ def _write_json(path: Path, snapshot: EngineSnapshot) -> None:
 def _read_json(path: Path) -> EngineSnapshot:
     with path.open("r", encoding="utf-8") as handle:
         payload = decode_value(json.load(handle))
+    if not isinstance(payload, dict):
+        raise CheckpointError(f"Malformed checkpoint {path}: top level is not a JSON object")
     population = [_individual_from_entry(e) for e in payload.get("population", [])]
     best_entry = payload.get("best_individual")
     best = _individual_from_entry(best_entry) if best_entry is not None else None
@@ -358,9 +368,13 @@ def _read_npz(path: Path) -> EngineSnapshot:
         if "metadata" not in data.files:
             raise CheckpointError("Checkpoint is missing metadata")
         meta = decode_value(json.loads(str(data["metadata"].item())))
+        if not isinstance(meta, dict):
+            raise CheckpointError(f"Malformed checkpoint {path}: metadata is not a JSON object")
         multi_objective = bool(meta["multi_objective"])
         genes, fits = data["genes"], data["fitnesses"]
         ages, crowding, violations = data["ages"], data["crowding"], data["violations"]
+        if not len(genes) == len(fits) == len(ages) == len(crowding) == len(violations):
+            raise CheckpointError(f"Malformed checkpoint {path}: population arrays differ in length")
         population = [
             Individual(
                 genes=genes[i].copy(),

@@ -103,9 +103,46 @@ class FileFormatTests(unittest.TestCase):
         garbage_npz.write_bytes(b"this is not a zip archive")
         incomplete = self.dir / "incomplete.json"
         incomplete.write_text(json.dumps({"version": 3}), encoding="utf-8")
-        for path in (garbage_json, garbage_npz, incomplete):
+        not_an_object = self.dir / "list.json"
+        not_an_object.write_text("[1, 2, 3]", encoding="utf-8")
+        for path in (garbage_json, garbage_npz, incomplete, not_an_object):
             with self.subTest(path=path.name), self.assertRaises(CheckpointError):
                 scalar_ga().load_checkpoint(path)
+
+    def test_npz_with_inconsistent_array_lengths_raises_checkpoint_error(self):
+        ga = scalar_ga()
+        ga.run(max_generations=1)
+        good = self.dir / "good.npz"
+        ga.save_checkpoint(good)
+        with np.load(good, allow_pickle=False) as data:
+            arrays = {name: data[name] for name in data.files}
+        for name in ("fitnesses", "ages", "crowding", "violations"):
+            broken = dict(arrays)
+            broken[name] = broken[name][:2]
+            path = self.dir / f"short_{name}.npz"
+            np.savez(path, **broken)
+            with self.subTest(array=name), self.assertRaises(CheckpointError):
+                scalar_ga().load_checkpoint(path)
+
+    def test_inconsistent_objective_counts_are_rejected_without_side_effects(self):
+        ga = mo_ga()
+        ga.run(max_generations=2)
+        path = self.dir / "mo.json"
+        ga.save_checkpoint(path)
+        original = json.loads(path.read_text(encoding="utf-8"))
+
+        ragged = json.loads(json.dumps(original))
+        ragged["population"][0]["fitness"] = [0.1, 0.2, 0.3]
+        declared = json.loads(json.dumps(original))
+        declared["objective_count"] = 3
+        for name, payload in (("ragged", ragged), ("declared", declared)):
+            broken = self.dir / f"{name}.json"
+            broken.write_text(json.dumps(payload), encoding="utf-8")
+            engine = mo_ga()
+            with self.subTest(name), self.assertRaises(CheckpointError):
+                engine.load_checkpoint(broken)
+            self.assertEqual(engine.population, [], name)
+            self.assertIsNone(engine.evaluator.objective_count, name)
 
     def test_unsupported_version(self):
         ga = scalar_ga()
