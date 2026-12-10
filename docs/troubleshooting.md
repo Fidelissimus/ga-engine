@@ -15,7 +15,7 @@ first column are taken from the source and verified by the test suite.
 | Message fragment | Cause | Fix |
 | --- | --- | --- |
 | `does not support crossover` | The crossover (or, analogously, mutation) is not available for this genome | See the [compatibility table](operators.md#compatibility); or leave `crossover_method` / `mutation_method` unset for defaults |
-| `parameter(s)` | An operator parameter name is wrong for the chosen operator, e.g. `alpha` with SBX | Check the parameter list in [operators.md](operators.md); SBX takes `eta`, BLX `alpha`, uniform `probability`, polynomial `eta_m`, creep `max_step` |
+| `parameter(s)` | An operator parameter name is wrong for the chosen operator, e.g. `alpha` with SBX | Check the parameter list in [operators.md](operators.md); SBX takes `eta` and `probability`, BLX `alpha`, uniform `probability`, polynomial `eta_m`, creep `max_step` |
 | `mutation_params may not set` | You passed `mutation_prob` or `sigma` inside `mutation_params` | Use the dedicated arguments `mutation_prob`, `gene_mutation_prob`, `mutation_sigma` |
 | `must be an integer` | A count such as `population_size` was a float or a bool | Pass an `int` (`50`, not `50.0`) |
 | `target_fitness is supported only for single-objective optimization` | `target_fitness` with `multi_objective=True` | Stop on `max_generations`, `stagnation_generations` or an `on_generation` callback instead |

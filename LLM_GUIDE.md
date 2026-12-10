@@ -501,6 +501,7 @@ Operator parameters (keys of `crossover_params` / `mutation_params`):
 | Operator | Parameter | Default | Range |
 | --- | --- | --- | --- |
 | `SBX` | `eta` | 20 | > 0 (larger = children closer to parents) |
+| `SBX` | `probability` | 0.5 | [0, 1]; chance each gene is crossed |
 | `BLX_ALPHA` | `alpha` | 0.5 | >= 0 |
 | `UNIFORM` | `probability` | 0.5 | [0, 1] |
 | `POLYNOMIAL` | `eta_m` | 20 | > 0 |

@@ -45,6 +45,38 @@ class RealRepresentationTests(unittest.TestCase):
             mutated = self.rep.mutate(a, method, self.rng, mutation_prob=1.0)
             self.assertTrue(self.rep.validate(mutated), method)
 
+    def test_sbx_probability_controls_which_genes_cross(self):
+        a, b = np.full(6, -1.0), np.full(6, 2.0)
+        c1, c2 = self.rep.crossover(a, b, CrossoverMethod.SBX, self.rng, probability=0.0)
+        np.testing.assert_array_equal(c1, a)
+        np.testing.assert_array_equal(c2, b)
+        changed = 0
+        for _ in range(50):
+            c1, _ = self.rep.crossover(a, b, CrossoverMethod.SBX, self.rng, probability=1.0)
+            changed += int(np.sum((c1 != a) & (c1 != b)))
+        self.assertEqual(changed, 300)  # every gene of every child is recombined
+        with self.assertRaises(ConfigurationError):
+            self.rep.crossover(a, b, CrossoverMethod.SBX, self.rng, probability=1.5)
+
+    def test_sbx_children_are_symmetric_about_the_parents_and_unbiased(self):
+        rep = RealRepresentation(1, (-1000.0, 1000.0))  # bounds far away: no truncation
+        a, b = np.array([0.0]), np.array([1.0])
+        firsts = []
+        for _ in range(2000):
+            c1, c2 = rep.crossover(a, b, CrossoverMethod.SBX, self.rng, probability=1.0)
+            self.assertAlmostEqual(float(c1[0] + c2[0]), 1.0, places=9)  # mean is preserved
+            firsts.append(float(c1[0]))
+        # The child swap removes any bias toward the first parent.
+        self.assertAlmostEqual(float(np.mean(np.array(firsts) < 0.5)), 0.5, delta=0.05)
+
+    def test_sbx_leaves_equal_parent_genes_alone_and_respects_tight_bounds(self):
+        rep = RealRepresentation(3, (0.0, 1.0))
+        a, b = np.array([0.3, 0.0, 0.999]), np.array([0.3, 1.0, 0.998])
+        for _ in range(200):
+            for child in rep.crossover(a, b, CrossoverMethod.SBX, self.rng, probability=1.0, eta=0.5):
+                self.assertEqual(child[0], 0.3)
+                self.assertTrue(rep.validate(child))
+
     def test_mutation_does_not_modify_input(self):
         genes = self.rep.random_individual(self.rng)
         before = genes.copy()

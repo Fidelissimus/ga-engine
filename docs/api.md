@@ -654,9 +654,9 @@ Mutation: Gaussian (default) and polynomial.
 
 Operator parameters (passed through the engine's ``crossover_params`` /
 ``mutation_params``): ``eta`` (SBX distribution index, default 20),
-``alpha`` (BLX-alpha expansion, default 0.5), ``probability`` (uniform
-crossover, default 0.5) and ``eta_m`` (polynomial mutation index,
-default 20).
+``probability`` (per-gene exchange probability for SBX and uniform
+crossover, default 0.5), ``alpha`` (BLX-alpha expansion, default 0.5) and
+``eta_m`` (polynomial mutation index, default 20).
 
 **Args**
 

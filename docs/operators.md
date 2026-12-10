@@ -34,7 +34,7 @@ An unsupported combination raises `ConfigurationError` when the engine is built.
 | `SINGLE_POINT` | none | One cut point; the children swap tails. Genomes shorter than 2 genes are copied. |
 | `TWO_POINT` | none | Two distinct interior cut points; the children swap the middle segment. Genomes shorter than 3 genes are copied. |
 | `UNIFORM` | `probability` (0.5), in [0, 1] | Each gene comes from parent 1 with this probability, else from parent 2; the second child gets the complement. |
-| `SBX` | `eta` (20), > 0 | Simulated binary crossover. A larger `eta` keeps children closer to their parents. Children are clipped to the bounds. |
+| `SBX` | `eta` (20), > 0; `probability` (0.5), in [0, 1] | Bounded simulated binary crossover (Deb's reference form). Each gene is crossed with `probability`; the spread distribution is truncated at the bounds so children stay feasible without piling up on them, and the two children are swapped at random per gene. A larger `eta` keeps children closer to their parents. |
 | `BLX_ALPHA` | `alpha` (0.5), ≥ 0 | Each child gene is drawn uniformly from the parents' interval widened by `alpha` times its length. Clipped to the bounds. |
 | `ORDER` | none | Textbook OX1: the child keeps a segment of one parent; the other positions are filled cyclically from just after the segment with the remaining genes in the order of the other parent. |
 | `PMX` | none | Partially mapped crossover: keeps a segment of one parent and resolves conflicts through the segment's mapping. |

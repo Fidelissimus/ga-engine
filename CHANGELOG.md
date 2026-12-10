@@ -33,6 +33,13 @@ All notable changes are documented here. The format follows
   efficient non-dominated sort (ENS-BS) in `O(n · m)` memory instead of the
   `(n, n)` dominance matrix; 20 000 individuals sort without the ~1.2 GB the
   matrix needed. Fronts, and therefore results, are identical.
+- `CrossoverMethod.SBX` is now Deb's bounded simulated binary crossover: each
+  gene is crossed with a new `probability` parameter (default 0.5), the spread
+  distribution is truncated at the bounds instead of clipping children onto
+  them, and children are swapped at random per gene. Solution quality on the
+  benchmark suite improves markedly (e.g. 10-D Rastrigin median 1.88 → 0.44,
+  ZDT1 hypervolume 0.39 → 0.87). Seeded runs on real genomes that use SBX (the
+  default) produce different results than before.
 
 ### Fixed
 

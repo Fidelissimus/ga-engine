@@ -20,9 +20,9 @@ class RealRepresentation(Representation):
 
     Operator parameters (passed through the engine's ``crossover_params`` /
     ``mutation_params``): ``eta`` (SBX distribution index, default 20),
-    ``alpha`` (BLX-alpha expansion, default 0.5), ``probability`` (uniform
-    crossover, default 0.5) and ``eta_m`` (polynomial mutation index,
-    default 20).
+    ``probability`` (per-gene exchange probability for SBX and uniform
+    crossover, default 0.5), ``alpha`` (BLX-alpha expansion, default 0.5) and
+    ``eta_m`` (polynomial mutation index, default 20).
 
     Args:
         dimensions: Number of genes.
@@ -56,7 +56,7 @@ class RealRepresentation(Representation):
         CrossoverMethod.SINGLE_POINT: frozenset(),
         CrossoverMethod.TWO_POINT: frozenset(),
         CrossoverMethod.UNIFORM: frozenset({"probability"}),
-        CrossoverMethod.SBX: frozenset({"eta"}),
+        CrossoverMethod.SBX: frozenset({"eta", "probability"}),
         CrossoverMethod.BLX_ALPHA: frozenset({"alpha"}),
     }
     MUTATION_PARAMS = {
@@ -133,7 +133,13 @@ class RealRepresentation(Representation):
             ConfigurationError: For an unsupported method or invalid parameter.
         """
         if method == CrossoverMethod.SBX:
-            return self._sbx(parent1, parent2, rng, get_param(kwargs, "eta", 20.0))
+            return self._sbx(
+                parent1,
+                parent2,
+                rng,
+                get_param(kwargs, "eta", 20.0),
+                get_param(kwargs, "probability", 0.5),
+            )
         if method == CrossoverMethod.BLX_ALPHA:
             return self._blx_alpha(parent1, parent2, rng, get_param(kwargs, "alpha", 0.5))
         if method == CrossoverMethod.UNIFORM:
@@ -145,21 +151,53 @@ class RealRepresentation(Representation):
         raise ConfigurationError(f"Unsupported crossover for RealRepresentation: {method}")
 
     def _sbx(
-        self, p1: np.ndarray, p2: np.ndarray, rng: np.random.Generator, eta: float
+        self,
+        p1: np.ndarray,
+        p2: np.ndarray,
+        rng: np.random.Generator,
+        eta: float,
+        probability: float,
     ) -> Tuple[np.ndarray, np.ndarray]:
-        """Simulated binary crossover with distribution index ``eta``."""
-        u = rng.random(p1.shape)
-        beta = np.where(
-            u <= 0.5,
-            (2.0 * u) ** (1.0 / (eta + 1.0)),
-            (1.0 / (2.0 * (1.0 - u))) ** (1.0 / (eta + 1.0)),
-        )
-        c1 = 0.5 * ((1.0 + beta) * p1 + (1.0 - beta) * p2)
-        c2 = 0.5 * ((1.0 - beta) * p1 + (1.0 + beta) * p2)
-        return (
-            np.clip(c1, self.lower_bounds, self.upper_bounds),
-            np.clip(c2, self.lower_bounds, self.upper_bounds),
-        )
+        """Bounded simulated binary crossover (Deb & Agrawal; NSGA-II reference code).
+
+        Each gene takes part with ``probability`` (genes whose parents are
+        equal cannot). For a participating gene the spread factor is drawn from
+        the polynomial distribution with index ``eta``, truncated so that both
+        children stay within the bounds, and the two children are swapped with
+        probability 0.5 so neither inherits a systematic bias.
+        """
+        p1 = np.asarray(p1, dtype=float)
+        p2 = np.asarray(p2, dtype=float)
+        size = len(p1)
+        active = (rng.random(size) < probability) & (np.abs(p1 - p2) > 1e-14)
+        swap = rng.random(size) < 0.5
+        u = rng.random(size)
+        c1, c2 = p1.copy(), p2.copy()
+        if np.any(active):
+            low = np.minimum(p1, p2)[active]
+            high = np.maximum(p1, p2)[active]
+            xl, xu = self.lower_bounds[active], self.upper_bounds[active]
+            rand = u[active]
+            gap = high - low
+            exponent = 1.0 / (eta + 1.0)
+
+            def spread(beta: np.ndarray) -> np.ndarray:
+                alpha = 2.0 - beta ** -(eta + 1.0)
+                result: np.ndarray = np.where(
+                    rand <= 1.0 / alpha,
+                    (rand * alpha) ** exponent,
+                    (1.0 / (2.0 - rand * alpha)) ** exponent,
+                )
+                return result
+
+            child_low = 0.5 * ((low + high) - spread(1.0 + 2.0 * (low - xl) / gap) * gap)
+            child_high = 0.5 * ((low + high) + spread(1.0 + 2.0 * (xu - high) / gap) * gap)
+            child_low = np.clip(child_low, xl, xu)
+            child_high = np.clip(child_high, xl, xu)
+            flip = swap[active]
+            c1[active] = np.where(flip, child_high, child_low)
+            c2[active] = np.where(flip, child_low, child_high)
+        return c1, c2
 
     def _blx_alpha(
         self, p1: np.ndarray, p2: np.ndarray, rng: np.random.Generator, alpha: float
