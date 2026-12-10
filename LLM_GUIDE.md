@@ -521,6 +521,13 @@ population*), `pareto_front_size`, `feasible_count`, `mean_constraint_violation`
 `evaluations`, `evaluation_failures` (cumulative). For the best-so-far curve use
 `ga.best_fitness_history`.
 
+Multi-objective quality (`from ga_engine.metrics import hypervolume, igd, gd`):
+`hypervolume(front, reference_point)` (larger is better),
+`igd(front, reference_front)` and `gd(front, reference_front)` (smaller is
+better). `front` may be a `RunResult`, a list of `Individual` or an `(n, m)`
+array. `ga_engine.benchmarks.zdt1_pareto_front(points=100)` gives the true ZDT1
+front.
+
 ### 5.6 Engine members you may use
 
 Methods: `run(...)`, `step()`, `initialize_population(initial_genomes=None)`,

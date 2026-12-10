@@ -6,6 +6,13 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `ga_engine.metrics`: exact `hypervolume` (any number of objectives), `igd`
+  and `gd` quality indicators for multi-objective results; they accept a
+  `RunResult`, a list of individuals or an array.
+- `ga_engine.benchmarks.zdt1_pareto_front()` samples the true ZDT1 front.
+
 ### Fixed
 
 - `SelectionMethod.RANK` in multi-objective mode now applies linear ranking

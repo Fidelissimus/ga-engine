@@ -25,7 +25,7 @@ there are no cycles (`snapshots` refers to the engine only for type checking).
  L5  islands
  L4  engine
  L3  evaluation  reproduction  replacement  progress  migration  snapshots
- L2  config  fitness  multiobjective  statistics  checkpoint
+ L2  config  fitness  multiobjective  statistics  checkpoint  metrics
      representations/{real, integer, binary, permutation}
  L1  models  selection  termination  adaptation  representations/base
  L0  enums  errors  aliases  logging_utils
@@ -52,7 +52,8 @@ there are no cycles (`snapshots` refers to the engine only for type checking).
 | `snapshots` | Mapping between a live engine and an `EngineSnapshot` (capture, validate, install) |
 | `engine` | `GeneticAlgorithm`: wires the components together and sequences generations |
 | `islands` | `IslandModel`: ring migration and merged results; uses only the engine's public API |
-| `benchmarks` | Picklable test problems |
+| `benchmarks` | Picklable test problems and their known Pareto fronts |
+| `metrics` | Multi-objective quality indicators: hypervolume, IGD, GD |
 
 The engine depends on the abstract `Representation` only, never on a concrete
 genome class, so a new genome type touches no other module. The components are

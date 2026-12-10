@@ -3,7 +3,8 @@
 > Generated from the source by `tools/generate_api_docs.py`. Do not edit by hand;
 > run `python tools/generate_api_docs.py` after changing a docstring or signature.
 
-Everything listed here is importable from `ga_engine` (test problems from `ga_engine.benchmarks`).
+Everything listed here is importable from `ga_engine`, except the submodule
+sections at the end, which name their module.
 
 ## Contents
 
@@ -14,7 +15,8 @@ Everything listed here is importable from `ga_engine` (test problems from `ga_en
 - **Choices**: [`SelectionMethod`](#enum-selectionmethod), [`CrossoverMethod`](#enum-crossovermethod), [`MutationMethod`](#enum-mutationmethod), [`ReplacementMethod`](#enum-replacementmethod), [`EvaluationErrorPolicy`](#enum-evaluationerrorpolicy)
 - **Errors**: [`GAEngineError`](#exception-gaengineerror), [`ConfigurationError`](#exception-configurationerror), [`EvaluationError`](#exception-evaluationerror), [`CheckpointError`](#exception-checkpointerror)
 - **Utilities**: [`enable_console_logging`](#enable_console_logging)
-- **Test problems** (`ga_engine.benchmarks`): [`sphere`](#sphere), [`rastrigin`](#rastrigin), [`rosenbrock`](#rosenbrock), [`ackley`](#ackley), [`zdt1`](#zdt1), [`onemax`](#onemax), [`KnapsackProblem`](#class-knapsackproblem), [`TspProblem`](#class-tspproblem)
+- **Test problems** (`ga_engine.benchmarks`): [`sphere`](#sphere), [`rastrigin`](#rastrigin), [`rosenbrock`](#rosenbrock), [`ackley`](#ackley), [`zdt1`](#zdt1), [`zdt1_pareto_front`](#zdt1_pareto_front), [`onemax`](#onemax), [`KnapsackProblem`](#class-knapsackproblem), [`TspProblem`](#class-tspproblem)
+- **Quality metrics** (`ga_engine.metrics`): [`hypervolume`](#hypervolume), [`igd`](#igd), [`gd`](#gd), [`objective_matrix`](#objective_matrix)
 
 ## Engines
 
@@ -1318,6 +1320,18 @@ ZDT1 two-objective problem on ``[0, 1]^n`` (n >= 2).
 
 The true Pareto front is ``f2 = 1 - sqrt(f1)`` for ``f1`` in ``[0, 1]``.
 
+### `zdt1_pareto_front`
+
+```python
+zdt1_pareto_front(points: int = 100) -> np.ndarray
+```
+
+Sample the true ZDT1 Pareto front at ``points`` evenly spaced ``f1`` values.
+
+**Returns**
+
+- A ``(points, 2)`` array, usable as the reference front of `igd`.
+
 ### `onemax`
 
 ```python
@@ -1380,3 +1394,77 @@ random(n_cities: int, seed: int = 0) -> 'TspProblem'
 ```
 
 Create ``n_cities`` uniformly random points in the unit square.
+
+## Quality metrics
+
+Importable from `ga_engine.metrics`. Indicators for multi-objective results (minimisation).
+
+### `hypervolume`
+
+```python
+hypervolume(front: Any, reference_point: Sequence[float]) -> float
+```
+
+Exact hypervolume dominated by ``front`` and bounded by ``reference_point``.
+
+Points that do not strictly dominate the reference point contribute
+nothing; dominated and duplicate points are harmless. The computation is
+exact (sweep in two dimensions, recursive slicing above), which is fast for
+the front sizes a genetic algorithm produces with two to four objectives.
+
+**Args**
+
+- `front`: The solutions (see the module docstring for accepted forms).
+- `reference_point`: One upper bound per objective, usually slightly worse than the worst value of interest (e.g. ``(1.1, 1.1)`` for ZDT1).
+
+**Returns**
+
+- The hypervolume (``0.0`` for an empty front).
+
+**Raises**
+
+- `ConfigurationError`: If the reference point does not have one finite value per objective.
+
+### `igd`
+
+```python
+igd(front: Any, reference_front: Any) -> float
+```
+
+Inverted generational distance of ``front`` to a known ``reference_front``.
+
+**Returns**
+
+- Mean distance from each reference point to its nearest found point (smaller is better; 0 means the reference front is fully covered).
+
+**Raises**
+
+- `ConfigurationError`: If a front is empty or the objective counts differ.
+
+### `gd`
+
+```python
+gd(front: Any, reference_front: Any) -> float
+```
+
+Generational distance of ``front`` to a known ``reference_front``.
+
+**Returns**
+
+- Mean distance from each found point to its nearest reference point (smaller is better; 0 means every found point lies on the reference front).
+
+**Raises**
+
+- `ConfigurationError`: If a front is empty or the objective counts differ.
+
+### `objective_matrix`
+
+```python
+objective_matrix(front: Any) -> np.ndarray
+```
+
+Convert a front (array, individuals or a ``RunResult``) to an ``(n, m)`` float array.
+
+**Raises**
+
+- `ConfigurationError`: If the result has no Pareto front, or the values do not form a two-dimensional numeric array.

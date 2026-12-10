@@ -282,6 +282,31 @@ True True
 Each front member's `fitness` is a tuple. `target_fitness` is not available in
 this mode; stagnation means "the Pareto front stopped changing".
 
+**Measuring quality.** `ga_engine.metrics` scores a front, so you can compare
+settings or seeds with numbers instead of plots. `hypervolume` needs only a
+reference point (larger is better); `igd` and `gd` compare with a known true
+front (smaller is better). All accept a `RunResult`, a list of individuals or an
+`(n, m)` array:
+
+```python
+from ga_engine import GeneticAlgorithm, RealRepresentation
+from ga_engine.benchmarks import zdt1, zdt1_pareto_front
+from ga_engine.metrics import hypervolume, igd
+
+short = GeneticAlgorithm(60, RealRepresentation(6, (0, 1)), zdt1, multi_objective=True, rng_seed=5)
+long = GeneticAlgorithm(60, RealRepresentation(6, (0, 1)), zdt1, multi_objective=True, rng_seed=5)
+early, late = short.run(max_generations=10), long.run(max_generations=60)
+
+reference_point = (1.1, 1.1)                 # slightly worse than the region of interest
+print(hypervolume(late, reference_point) > hypervolume(early, reference_point))
+print(igd(late, zdt1_pareto_front()) < igd(early, zdt1_pareto_front()))
+```
+
+```output
+True
+True
+```
+
 ## 8. Warm starts
 
 Seed the population with solutions you already know. They are repaired into

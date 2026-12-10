@@ -41,8 +41,24 @@ GROUPS: Sequence[Tuple[str, Sequence[str]]] = (
     ("Utilities", ("enable_console_logging",)),
 )
 
-#: Public names of ``ga_engine.benchmarks`` documented in the reference.
-BENCHMARKS = ("sphere", "rastrigin", "rosenbrock", "ackley", "zdt1", "onemax", "KnapsackProblem", "TspProblem")
+#: Submodules documented after the package-level names: (title, module, names, introduction).
+SUBMODULES: Sequence[Tuple[str, str, Sequence[str], str]] = (
+    (
+        "Test problems",
+        "ga_engine.benchmarks",
+        (
+            "sphere", "rastrigin", "rosenbrock", "ackley", "zdt1", "zdt1_pareto_front",
+            "onemax", "KnapsackProblem", "TspProblem",
+        ),
+        "Importable from `ga_engine.benchmarks`. All are minimisation problems and are picklable.",
+    ),
+    (
+        "Quality metrics",
+        "ga_engine.metrics",
+        ("hypervolume", "igd", "gd", "objective_matrix"),
+        "Importable from `ga_engine.metrics`. Indicators for multi-objective results (minimisation).",
+    ),
+)
 
 SECTION_NAMES = ("Args", "Keyword Args", "Returns", "Raises", "Attributes", "Yields")
 ROLE = re.compile(r":(?:class|func|meth|mod|attr|exc|data|doc):`~?([^`]+)`")
@@ -238,7 +254,7 @@ def generate() -> str:
     """Return the complete Markdown text of the API reference."""
     sys.path.insert(0, str(PROJECT_ROOT))
     package = importlib.import_module("ga_engine")
-    benchmarks = importlib.import_module("ga_engine.benchmarks")
+    submodules = [(title, importlib.import_module(name), names, intro) for title, name, names, intro in SUBMODULES]
     documented = {name for _, names in GROUPS for name in names}
     missing = sorted(set(package.__all__) - documented - {"__version__"})
     if missing:
@@ -250,22 +266,28 @@ def generate() -> str:
         "> Generated from the source by `tools/generate_api_docs.py`. Do not edit by hand;",
         "> run `python tools/generate_api_docs.py` after changing a docstring or signature.",
         "",
-        "Everything listed here is importable from `ga_engine` (test problems from `ga_engine.benchmarks`).",
+        "Everything listed here is importable from `ga_engine`, except the submodule",
+        "sections at the end, which name their module.",
         "",
         "## Contents",
         "",
     ]
     for title, names in GROUPS:
         lines.append(f"- **{title}**: " + ", ".join(f"[`{n}`](#{anchor(package, n)})" for n in names))
-    lines.append("- **Test problems** (`ga_engine.benchmarks`): " + ", ".join(f"[`{n}`](#{anchor(benchmarks, n)})" for n in BENCHMARKS))
+    for title, module, names, _ in submodules:
+        lines.append(
+            f"- **{title}** (`{module.__name__}`): "
+            + ", ".join(f"[`{n}`](#{anchor(module, n)})" for n in names)
+        )
     lines.append("")
     for title, names in GROUPS:
         lines.extend([f"## {title}", ""])
         for name in names:
             lines.extend(render_symbol(package, name))
-    lines.extend(["## Test problems", "", "Importable from `ga_engine.benchmarks`. All are minimisation problems and are picklable.", ""])
-    for name in BENCHMARKS:
-        lines.extend(render_symbol(benchmarks, name))
+    for title, module, names, intro in submodules:
+        lines.extend([f"## {title}", "", intro, ""])
+        for name in names:
+            lines.extend(render_symbol(module, name))
     return "\n".join(lines).rstrip() + "\n"
 
 

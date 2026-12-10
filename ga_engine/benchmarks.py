@@ -50,6 +50,17 @@ def zdt1(x: np.ndarray) -> Tuple[float, float]:
     return f1, g * (1.0 - math.sqrt(f1 / g))
 
 
+def zdt1_pareto_front(points: int = 100) -> np.ndarray:
+    """Sample the true ZDT1 Pareto front at ``points`` evenly spaced ``f1`` values.
+
+    Returns:
+        A ``(points, 2)`` array, usable as the reference front of
+        :func:`ga_engine.metrics.igd`.
+    """
+    f1 = np.linspace(0.0, 1.0, points)
+    return np.column_stack((f1, 1.0 - np.sqrt(f1)))
+
+
 def onemax(bits: np.ndarray) -> float:
     """Number of zero bits; minimum 0 for the all-ones string."""
     return float(len(bits) - int(np.sum(bits)))
