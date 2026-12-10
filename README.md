@@ -217,19 +217,18 @@ the code. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Verified while building this release:
 
-- The full test suite passes on Python 3.12.3 with NumPy 2.5.4 (Linux). It covers
-  parallel evaluation, atomic writes, corrupt-file handling and bit-exact resume.
+- The full test suite passes on Python 3.12.3 with NumPy 2.5.4 (Linux) and on
+  Python 3.14.7 with NumPy 2.5.1 (Windows 11). It covers parallel evaluation,
+  atomic writes, corrupt-file handling and bit-exact resume.
 - `mypy --strict` reports no issues, all examples run, and every Python block in the
   documentation is executed by the tests.
 
 Not verified:
 
-- Python versions other than 3.12, NumPy versions other than 2.5. Python 3.9 and
+- Python versions below 3.12, NumPy versions other than 2.5. Python 3.9 and
   NumPy 1.22 are the declared minimums; the sources contain no syntax newer than
   3.9, but they have not been run there.
-- Windows and macOS. Parallel evaluation always uses the `spawn` start method (the
-  Windows default), so that code path is exercised, but the atomic checkpoint
-  write was only observed on Linux.
+- macOS.
 - Parallel *speed-up*: the development machine had one CPU core, so only result
   equality with serial evaluation was checked.
 - Multi-objective populations beyond a few thousand individuals (non-dominated
