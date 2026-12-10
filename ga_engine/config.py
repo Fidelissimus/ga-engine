@@ -64,6 +64,8 @@ class GAConfig:
         evaluation_error_policy: Handling of failing user functions.
         verbose: Whether to attach console logging.
         vectorized: Whether user functions receive a whole batch as a matrix.
+        eliminate_duplicates: Whether new genomes that duplicate one already
+            in the population are varied again before evaluation.
     """
 
     population_size: int
@@ -90,6 +92,7 @@ class GAConfig:
     evaluation_error_policy: EvaluationErrorPolicy
     verbose: bool
     vectorized: bool = False
+    eliminate_duplicates: bool = False
 
     def __getstate__(self) -> Dict[str, Any]:
         """Pickle support: read-only mapping proxies are stored as plain dicts."""
@@ -181,6 +184,7 @@ def build_config(
     stagnation_tolerance: Any,
     evaluation_error_policy: EvaluationErrorPolicy,
     vectorized: bool = False,
+    eliminate_duplicates: bool = False,
 ) -> GAConfig:
     """Validate raw arguments and build a :class:`GAConfig`.
 
@@ -267,4 +271,5 @@ def build_config(
         evaluation_error_policy=evaluation_error_policy,
         verbose=bool(verbose),
         vectorized=bool(vectorized),
+        eliminate_duplicates=bool(eliminate_duplicates),
     )

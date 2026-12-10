@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from abc import ABC, abstractmethod
-from typing import Any, Callable, ClassVar, Dict, FrozenSet, Mapping, Optional, Tuple
+from typing import Any, Callable, ClassVar, Dict, FrozenSet, Hashable, Mapping, Optional, Tuple
 
 import numpy as np
 
@@ -195,6 +195,21 @@ class Representation(ABC):
         stride = max(1, count // 20)
         samples = genes[::stride]
         return float(np.mean([np.mean(sample != genes, axis=1) for sample in samples]))
+
+    def genome_key(self, genes: np.ndarray) -> Hashable:
+        """Hashable identity of a genome, used by duplicate elimination.
+
+        Two genomes are duplicates when their keys are equal. The default
+        compares the exact values (shape and bytes for numeric arrays, the
+        element values for object arrays). Override it to treat equivalent
+        encodings as equal, e.g. a tour and its rotation, or real genes within
+        a tolerance (by rounding).
+        """
+        array = np.asarray(genes)
+        if array.dtype == object:
+            return (array.shape, tuple(array.ravel().tolist()))
+        array = np.ascontiguousarray(array)
+        return (array.shape, array.dtype.str, array.tobytes())
 
     def describe(self) -> Dict[str, Any]:
         """Return a JSON-friendly description used to validate checkpoints."""

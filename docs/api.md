@@ -55,6 +55,7 @@ GeneticAlgorithm(
     stagnation_tolerance: float = 0.0,
     evaluation_error_policy: EvaluationErrorPolicy = EvaluationErrorPolicy.PENALIZE,
     vectorized: bool = False,
+    eliminate_duplicates: bool = False,
 ) -> None
 ```
 
@@ -100,6 +101,7 @@ The engine is not thread-safe.
 - `stagnation_tolerance`: Improvements smaller than this do not reset the stagnation counter (single-objective only).
 - `evaluation_error_policy`: ``PENALIZE`` (default) or ``RAISE`` when user code fails.
 - `vectorized`: Call ``fitness_function`` (and ``constraint_function``) once per batch with a ``(count, dimensions)`` matrix, one genome per row; they must return ``count`` values (``(count, objectives)`` in multi-objective mode). Much faster for NumPy-written objectives.
+- `eliminate_duplicates`: Keep exact copies out of the population. Random genomes (initial population, restarts) are redrawn and duplicate immigrants dropped; in multi-objective and ``STEADY_STATE`` runs a child equal to a population member or an earlier child is also mutated again (then replaced by a random genome). Generational single-objective children are left alone, because copies are how parents survive there. Equality is ``representation.genome_key``.
 
 **Attributes**
 
@@ -455,6 +457,7 @@ GAConfig(
     evaluation_error_policy: EvaluationErrorPolicy,
     verbose: bool,
     vectorized: bool = False,
+    eliminate_duplicates: bool = False,
 ) -> None
 ```
 
@@ -486,6 +489,7 @@ Resolved settings of a `GeneticAlgorithm`.
 - `evaluation_error_policy`: Handling of failing user functions.
 - `verbose`: Whether to attach console logging.
 - `vectorized`: Whether user functions receive a whole batch as a matrix.
+- `eliminate_duplicates`: Whether new genomes that duplicate one already in the population are varied again before evaluation.
 
 ## Representations
 
@@ -613,6 +617,20 @@ Population diversity in ``[0, 1]`` for a ``(population, genes)`` matrix.
 The default is the mean positional mismatch (normalised Hamming
 distance) against up to ~20 reference rows, which keeps the cost
 linear in the population size.
+
+#### `Representation.genome_key`
+
+```python
+genome_key(genes: np.ndarray) -> Hashable
+```
+
+Hashable identity of a genome, used by duplicate elimination.
+
+Two genomes are duplicates when their keys are equal. The default
+compares the exact values (shape and bytes for numeric arrays, the
+element values for object arrays). Override it to treat equivalent
+encodings as equal, e.g. a tour and its rotation, or real genes within
+a tolerance (by rounding).
 
 #### `Representation.describe`
 

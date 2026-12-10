@@ -23,6 +23,14 @@ All notable changes are documented here. The format follows
   criteria and the `on_generation` hook are applied at migration points.
 - `GeneticAlgorithm` objects can be pickled and deep-copied (a running worker
   pool is not copied).
+- `eliminate_duplicates=True` engine option keeps exact copies out of the
+  population: random genomes are redrawn, duplicate immigrants are dropped and,
+  in multi-objective and steady-state runs, duplicate children are mutated
+  again (ZDT1 median IGD 0.0084 → 0.0077). Off by default; generational
+  single-objective children are not affected.
+- `Representation.genome_key(genes)` defines when two genomes count as
+  duplicates (exact values by default; override for tolerances or equivalent
+  encodings). `merge_immigrants` accepts a `key` to drop duplicates.
 
 ### Changed
 

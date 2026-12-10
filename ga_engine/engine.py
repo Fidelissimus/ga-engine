@@ -122,6 +122,13 @@ class GeneticAlgorithm:
             once per batch with a ``(count, dimensions)`` matrix, one genome per
             row; they must return ``count`` values (``(count, objectives)`` in
             multi-objective mode). Much faster for NumPy-written objectives.
+        eliminate_duplicates: Keep exact copies out of the population. Random
+            genomes (initial population, restarts) are redrawn and duplicate
+            immigrants dropped; in multi-objective and ``STEADY_STATE`` runs a
+            child equal to a population member or an earlier child is also
+            mutated again (then replaced by a random genome). Generational
+            single-objective children are left alone, because copies are how
+            parents survive there. Equality is ``representation.genome_key``.
 
     Attributes:
         config: The resolved, immutable :class:`~ga_engine.config.GAConfig`.
@@ -167,6 +174,7 @@ class GeneticAlgorithm:
         stagnation_tolerance: float = 0.0,
         evaluation_error_policy: EvaluationErrorPolicy = EvaluationErrorPolicy.PENALIZE,
         vectorized: bool = False,
+        eliminate_duplicates: bool = False,
     ) -> None:
         if not isinstance(representation, Representation):
             raise ConfigurationError("representation must be a Representation instance")
@@ -201,6 +209,7 @@ class GeneticAlgorithm:
             stagnation_tolerance=stagnation_tolerance,
             evaluation_error_policy=evaluation_error_policy,
             vectorized=vectorized,
+            eliminate_duplicates=eliminate_duplicates,
         )
         if config.verbose:
             enable_console_logging(logging.DEBUG)
@@ -403,7 +412,7 @@ class GeneticAlgorithm:
                 f"got {len(seeds)} initial genomes for a population of {self.population_size}"
             )
         self._reset_run_state()
-        genes = seeds + self.reproducer.random_genomes(self.population_size - len(seeds))
+        genes = seeds + self.reproducer.random_genomes(self.population_size - len(seeds), seeds)
         self.population = self._newborns(genes)
         self._finalize(record_statistics=True, count_stagnation=False)
 
@@ -507,7 +516,9 @@ class GeneticAlgorithm:
         count = min(count, self.population_size - 1)
         if count <= 0:
             return
-        newcomers = self._newborns(self.reproducer.random_genomes(count))
+        newcomers = self._newborns(
+            self.reproducer.random_genomes(count, (ind.genes for ind in self.population))
+        )
         for slot, newcomer in zip(self._worst_indices(count), newcomers):
             self.population[slot] = newcomer
 
@@ -711,6 +722,7 @@ class GeneticAlgorithm:
             self.population_size,
             multi_objective=self.multi_objective,
             score=self.comparator.effective,
+            key=self.representation.genome_key if self.config.eliminate_duplicates else None,
         )
         self._finalize(record_statistics=False, count_stagnation=False)
 

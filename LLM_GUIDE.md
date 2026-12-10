@@ -439,6 +439,7 @@ the code by the test suite.
 | `stagnation_tolerance` | `0.0` | Improvements smaller than this do not reset stagnation (single-objective) |
 | `evaluation_error_policy` | `EvaluationErrorPolicy.PENALIZE` | `PENALIZE` (failed evaluations get infinite fitness, are counted and logged) or `RAISE` |
 | `vectorized` | `False` | `True` = the objective receives a `(count, dimensions)` matrix and returns `count` values (or `(count, objectives)`); same for constraints. Use for NumPy-written objectives |
+| `eliminate_duplicates` | `False` | `True` = no exact copies enter the population (random genomes redrawn, duplicate immigrants dropped; in multi-objective / `STEADY_STATE` runs duplicate children are re-mutated). Recommended for multi-objective and discrete steady-state runs; no effect on generational single-objective children |
 
 <!-- params:end -->
 

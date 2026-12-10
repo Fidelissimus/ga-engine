@@ -45,7 +45,7 @@ there are no cycles (`snapshots` refers to the engine only for type checking).
 | `statistics` | `GenerationStatistics`: one row per generation |
 | `checkpoint` | `EngineSnapshot`, strict-JSON / NPZ I/O, atomic writes |
 | `evaluation` | `Evaluator`: the only code that runs user functions; serial or process pool; failure policy; counters |
-| `reproduction` | `Reproducer`: parent selection, recombination, mutation; reports mutation trials |
+| `reproduction` | `Reproducer`: parent selection, recombination, mutation; reports mutation trials; duplicate elimination (by `Representation.genome_key`) when enabled |
 | `replacement` | Survivor-selection functions and `SurvivalPolicy`; age bookkeeping |
 | `progress` | `ProgressTracker`: best-so-far, stagnation, restart counters |
 | `migration` | Choosing emigrants and merging immigrants for the island model |

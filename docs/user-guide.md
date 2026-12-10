@@ -307,6 +307,32 @@ True
 True
 ```
 
+**Duplicate elimination.** NSGA-II keeps parents and children together, so a
+child that copies a population member wastes its evaluation and a slot of the
+front. `eliminate_duplicates=True` mutates such children again before they are
+evaluated. On the ZDT1 benchmark it lowered the median IGD over 10 seeds from
+0.0084 to 0.0077, and the worst seed from 0.0092 to 0.0080, for the same number
+of evaluations. It applies to `STEADY_STATE` runs too (and always to random and
+immigrant genomes), but not to generational single-objective children, where
+copies are how good parents survive:
+
+```python
+from ga_engine import GeneticAlgorithm, RealRepresentation
+from ga_engine.benchmarks import zdt1
+
+ga = GeneticAlgorithm(
+    60, RealRepresentation(6, (0.0, 1.0)), zdt1, multi_objective=True,
+    eliminate_duplicates=True, rng_seed=5,
+)
+ga.run(max_generations=20)
+keys = {ga.representation.genome_key(ind.genes) for ind in ga.population}
+print(len(keys) == len(ga.population))
+```
+
+```output
+True
+```
+
 ## 8. Warm starts
 
 Seed the population with solutions you already know. They are repaired into
