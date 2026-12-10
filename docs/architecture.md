@@ -27,8 +27,8 @@ there are no cycles (`snapshots` refers to the engine only for type checking).
  L3  evaluation  reproduction  replacement  progress  migration  snapshots
  L2  config  fitness  multiobjective  statistics  checkpoint
      representations/{real, integer, binary, permutation}
- L1  models  selection  termination  representations/base
- L0  enums  errors  aliases  adaptation  logging_utils
+ L1  models  selection  termination  adaptation  representations/base
+ L0  enums  errors  aliases  logging_utils
 ```
 
 | Module | Responsibility |

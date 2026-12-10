@@ -400,6 +400,30 @@ class EngineWiringTests(unittest.TestCase):
         ga.gene_mutation_prob = 0.25
         self.assertEqual((ga.adaptation.mutation_prob, ga.adaptation.gene_mutation_prob), (0.5, 0.25))
 
+    def test_mutation_setters_survive_the_start_of_a_run(self):
+        ga = GeneticAlgorithm(10, RealRepresentation(2), sphere, rng_seed=1)
+        ga.mutation_prob = 0.7
+        ga.gene_mutation_prob = 0.3
+        ga.run(max_generations=2)
+        self.assertEqual((ga.mutation_prob, ga.gene_mutation_prob), (0.7, 0.3))
+        self.assertEqual(ga.stats["mutation_prob"], [0.7, 0.7, 0.7])
+        self.assertEqual(ga.config.mutation_prob, 0.1)  # the constructor value is kept
+
+    def test_mutation_setters_reject_invalid_values(self):
+        ga = GeneticAlgorithm(10, RealRepresentation(2), sphere)
+        for value in (-0.1, 1.5, float("nan"), None, "high", True):
+            for name in ("mutation_prob", "gene_mutation_prob"):
+                with self.subTest(name=name, value=value), self.assertRaises(ConfigurationError):
+                    setattr(ga, name, value)
+        self.assertEqual((ga.mutation_prob, ga.gene_mutation_prob), (0.1, 0.5))
+
+    def test_adaptation_bounds_include_a_value_set_later(self):
+        ga = GeneticAlgorithm(10, RealRepresentation(2), sphere, adaptive_mutation=True, adaptation_window=1)
+        ga.mutation_prob = 0.99
+        ga.adaptation.record_trial(True)
+        ga.adaptation.update()  # success grows the value; it must not be clamped below the start
+        self.assertEqual(ga.mutation_prob, 0.99)
+
 
 if __name__ == "__main__":
     unittest.main()

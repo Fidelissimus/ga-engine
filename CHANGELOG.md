@@ -22,6 +22,11 @@ All notable changes are documented here. The format follows
 - Malformed checkpoint files (a JSON file whose top level is not an object, an
   NPZ file whose population arrays differ in length) now raise
   `CheckpointError` instead of `AttributeError` or `IndexError`.
+- Assigning `ga.mutation_prob` or `ga.gene_mutation_prob` before `run()` no
+  longer has its value silently reset to the constructor value when the run
+  starts. The assigned value becomes the current and the starting value, the
+  adaptation bounds include it, and values outside `[0, 1]` (or not numbers)
+  raise `ConfigurationError` instead of being accepted.
 
 ## [1.0.0] - 2026-11-19
 

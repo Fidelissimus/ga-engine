@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
+from .errors import ConfigurationError
+
 
 class AdaptiveMutationController:
     """Tracks mutation success and adapts mutation intensity.
@@ -51,11 +53,10 @@ class AdaptiveMutationController:
         self.enabled = enabled
         self.adapt_sigma = adapt_sigma
         self.window = window
+        self._dimensions = dimensions
         self._initial = (mutation_prob, gene_mutation_prob, sigma)
-        # Bounds never exclude the user's starting value (e.g. a 0 probability).
-        self._prob_bounds = (min(0.001, mutation_prob), max(0.95, mutation_prob))
-        floor = 1.0 / dimensions / 10.0
-        self._gene_bounds = (min(floor, gene_mutation_prob), max(1.0, gene_mutation_prob))
+        self._prob_bounds = _prob_bounds(mutation_prob)
+        self._gene_bounds = _gene_bounds(gene_mutation_prob, dimensions)
         self._sigma_bounds = (min(1e-6, sigma), max(1.0, sigma))
         self.mutation_prob = mutation_prob
         self.gene_mutation_prob = gene_mutation_prob
@@ -70,6 +71,35 @@ class AdaptiveMutationController:
         self.success_count = 0
         self.trial_count = 0
         self.last_success_ratio = None
+
+    def set_mutation_prob(self, value: float) -> None:
+        """Set the offspring mutation probability, now and for later runs.
+
+        The value becomes the current probability *and* the starting value that
+        :meth:`reset` restores, and the adaptation bounds are widened to include it.
+
+        Raises:
+            ConfigurationError: If ``value`` is not a number in ``[0, 1]``.
+        """
+        probability = _checked_probability("mutation_prob", value)
+        _, gene, sigma = self._initial
+        self._initial = (probability, gene, sigma)
+        self._prob_bounds = _prob_bounds(probability)
+        self.mutation_prob = probability
+
+    def set_gene_mutation_prob(self, value: float) -> None:
+        """Set the per-gene mutation probability, now and for later runs.
+
+        See :meth:`set_mutation_prob`.
+
+        Raises:
+            ConfigurationError: If ``value`` is not a number in ``[0, 1]``.
+        """
+        probability = _checked_probability("gene_mutation_prob", value)
+        prob, _, sigma = self._initial
+        self._initial = (prob, probability, sigma)
+        self._gene_bounds = _gene_bounds(probability, self._dimensions)
+        self.gene_mutation_prob = probability
 
     def record_trial(self, success: bool) -> None:
         """Record the outcome of one mutated offspring (no-op when disabled)."""
@@ -123,3 +153,34 @@ class AdaptiveMutationController:
 def _clamp(value: float, bounds: "tuple[float, float]") -> float:
     """Clamp ``value`` into ``[bounds[0], bounds[1]]``."""
     return max(bounds[0], min(bounds[1], value))
+
+
+# Adaptation bounds never exclude the user's starting value (e.g. a 0 probability).
+
+
+def _prob_bounds(start: float) -> "tuple[float, float]":
+    """Adaptation range of the offspring mutation probability."""
+    return (min(0.001, start), max(0.95, start))
+
+
+def _gene_bounds(start: float, dimensions: int) -> "tuple[float, float]":
+    """Adaptation range of the per-gene mutation probability."""
+    floor = 1.0 / dimensions / 10.0
+    return (min(floor, start), max(1.0, start))
+
+
+def _checked_probability(name: str, value: Any) -> float:
+    """Convert ``value`` to a probability in ``[0, 1]``.
+
+    Raises:
+        ConfigurationError: If it is not a number in ``[0, 1]`` (NaN included).
+    """
+    if isinstance(value, bool):
+        raise ConfigurationError(f"{name} must be a number in [0, 1]")
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ConfigurationError(f"{name} must be a number in [0, 1]") from exc
+    if not 0.0 <= number <= 1.0:
+        raise ConfigurationError(f"{name} must be in [0, 1]")
+    return number

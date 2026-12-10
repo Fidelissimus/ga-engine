@@ -266,21 +266,29 @@ class GeneticAlgorithm:
 
     @property
     def mutation_prob(self) -> float:
-        """Current probability that an offspring is mutated (may adapt)."""
+        """Current probability that an offspring is mutated (may adapt).
+
+        Assigning a value in ``[0, 1]`` sets the current probability and the
+        starting value of later runs (``config.mutation_prob`` keeps the
+        constructor value). Invalid values raise ``ConfigurationError``.
+        """
         return self.adaptation.mutation_prob
 
     @mutation_prob.setter
     def mutation_prob(self, value: float) -> None:
-        self.adaptation.mutation_prob = float(value)
+        self.adaptation.set_mutation_prob(value)
 
     @property
     def gene_mutation_prob(self) -> float:
-        """Current per-gene mutation probability (may adapt)."""
+        """Current per-gene mutation probability (may adapt).
+
+        Assignment behaves like :attr:`mutation_prob`.
+        """
         return self.adaptation.gene_mutation_prob
 
     @gene_mutation_prob.setter
     def gene_mutation_prob(self, value: float) -> None:
-        self.adaptation.gene_mutation_prob = float(value)
+        self.adaptation.set_gene_mutation_prob(value)
 
     @property
     def stats(self) -> Dict[str, List[Any]]:
