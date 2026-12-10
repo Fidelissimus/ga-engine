@@ -67,6 +67,10 @@ class ExecutableDocumentationTests(unittest.TestCase):
     def test_python_blocks_run_and_outputs_match(self):
         logging.disable(logging.CRITICAL)
         self.addCleanup(logging.disable, logging.NOTSET)
+        # Snippets may call enable_console_logging(); undo that so later tests stay quiet.
+        package_logger = logging.getLogger("ga_engine")
+        self.addCleanup(package_logger.setLevel, package_logger.level)
+        self.addCleanup(setattr, package_logger, "handlers", list(package_logger.handlers))
         executed = 0
         for path in EXECUTED_FILES:
             for block, expected in runnable_blocks(path):
