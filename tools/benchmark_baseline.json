@@ -1,0 +1,193 @@
+{
+  "cases": {
+    "ackley-10d": {
+      "description": "real, multimodal, adaptive mutation",
+      "metrics": {
+        "best_fitness": {
+          "best": 0.2206195431841249,
+          "mean": 1.6065888618335797,
+          "median": 1.3847407946588999,
+          "worst": 4.152528095652176
+        },
+        "evaluations": {
+          "best": 9060.0,
+          "mean": 9060.0,
+          "median": 9060.0,
+          "worst": 9060.0
+        }
+      },
+      "seconds": 7.544
+    },
+    "integer-8d": {
+      "description": "integer, creep mutation",
+      "metrics": {
+        "best_fitness": {
+          "best": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "worst": 0.0
+        },
+        "evaluations": {
+          "best": 3240.0,
+          "mean": 3240.0,
+          "median": 3240.0,
+          "worst": 3240.0
+        }
+      },
+      "seconds": 3.059
+    },
+    "islands-rastrigin-10d": {
+      "description": "three islands, ring migration",
+      "metrics": {
+        "best_fitness": {
+          "best": 2.528431770351233,
+          "mean": 5.227626799157447,
+          "median": 4.4616274177059765,
+          "worst": 10.36314901949953
+        },
+        "evaluations": {
+          "best": 13590.0,
+          "mean": 13590.0,
+          "median": 13590.0,
+          "worst": 13590.0
+        }
+      },
+      "seconds": 13.697
+    },
+    "knapsack-40": {
+      "description": "binary, constrained (higher value is better)",
+      "metrics": {
+        "best_value": {
+          "best": 1388.0,
+          "mean": 1327.3,
+          "median": 1314.0,
+          "worst": 1281.0
+        },
+        "evaluations": {
+          "best": 7260.0,
+          "mean": 7260.0,
+          "median": 7260.0,
+          "worst": 7260.0
+        }
+      },
+      "seconds": 4.224
+    },
+    "onemax-64": {
+      "description": "binary",
+      "metrics": {
+        "best_fitness": {
+          "best": 1.0,
+          "mean": 2.1,
+          "median": 2.0,
+          "worst": 4.0
+        },
+        "evaluations": {
+          "best": 2440.0,
+          "mean": 2440.0,
+          "median": 2440.0,
+          "worst": 2440.0
+        }
+      },
+      "seconds": 1.476
+    },
+    "rastrigin-10d": {
+      "description": "real, multimodal",
+      "metrics": {
+        "best_fitness": {
+          "best": 0.7160035779785545,
+          "mean": 2.432127494352275,
+          "median": 1.8750424894019773,
+          "worst": 4.973468558366335
+        },
+        "evaluations": {
+          "best": 16080.0,
+          "mean": 16080.0,
+          "median": 16080.0,
+          "worst": 16080.0
+        }
+      },
+      "seconds": 14.965
+    },
+    "rosenbrock-5d": {
+      "description": "real, curved valley",
+      "metrics": {
+        "best_fitness": {
+          "best": 0.46506335655483544,
+          "mean": 2.9209874370429794,
+          "median": 3.1420988496667768,
+          "worst": 4.164836770420284
+        },
+        "evaluations": {
+          "best": 12060.0,
+          "mean": 12060.0,
+          "median": 12060.0,
+          "worst": 12060.0
+        }
+      },
+      "seconds": 10.342
+    },
+    "sphere-10d": {
+      "description": "real, unimodal",
+      "metrics": {
+        "best_fitness": {
+          "best": 0.045996797209701935,
+          "mean": 0.11165723322899454,
+          "median": 0.09487209133208188,
+          "worst": 0.3361296568993384
+        },
+        "evaluations": {
+          "best": 7550.0,
+          "mean": 7550.0,
+          "median": 7550.0,
+          "worst": 7550.0
+        }
+      },
+      "seconds": 18.099
+    },
+    "tsp-25": {
+      "description": "permutation, inversion mutation",
+      "metrics": {
+        "best_fitness": {
+          "best": 4.318650030190274,
+          "mean": 4.368401890109785,
+          "median": 4.348705970584179,
+          "worst": 4.564491486552676
+        },
+        "evaluations": {
+          "best": 12080.0,
+          "mean": 12080.0,
+          "median": 12080.0,
+          "worst": 12080.0
+        }
+      },
+      "seconds": 11.1
+    },
+    "zdt1": {
+      "description": "multi-objective NSGA-II",
+      "metrics": {
+        "evaluations": {
+          "best": 6060.0,
+          "mean": 6060.0,
+          "median": 6060.0,
+          "worst": 6060.0
+        },
+        "hypervolume": {
+          "best": 0.5127607297929911,
+          "mean": 0.34682973589266186,
+          "median": 0.38745567047656904,
+          "worst": 0.14299429820787352
+        },
+        "igd": {
+          "best": 0.2268797155609522,
+          "mean": 0.3819592656977121,
+          "median": 0.3676344903214581,
+          "worst": 0.5978507083291172
+        }
+      },
+      "seconds": 7.873
+    }
+  },
+  "numpy": "2.5.1",
+  "python": "3.14.7",
+  "seeds": 10
+}

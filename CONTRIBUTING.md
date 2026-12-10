@@ -22,6 +22,22 @@ python tools/generate_api_docs.py --check     # docs/api.md matches the source
 If the last check fails after you changed a docstring or signature, run
 `python tools/generate_api_docs.py` and commit the result.
 
+### Solution quality
+
+Changes to operators, selection, survival or adaptation can make the search
+worse while every test still passes. Run the benchmark suite before and after:
+
+```bash
+python tools/benchmark.py            # compare with tools/benchmark_baseline.json
+python tools/benchmark.py --check    # exit 1 if a case's median got worse by > 5 %
+python tools/benchmark.py --save     # store a new baseline (commit it with the change)
+```
+
+Each case runs ten seeds and reports the median, mean, best and worst final
+quality. Results are deterministic for a given NumPy version, so a moved median
+means the algorithm changed. A deliberate change that alters results should
+come with a re-saved baseline and the comparison table in the pull request.
+
 ## Coding standards
 
 - **Separation of concerns.** One module, one responsibility. If a file mixes
