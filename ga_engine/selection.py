@@ -130,21 +130,49 @@ class ParentSelector:
         """Return strictly positive selection probabilities summing to one."""
         use_rank = self.method == SelectionMethod.RANK
         if scores is None:
-            return self._nsga_weights(
-                np.asarray(ranks, dtype=float), np.asarray(crowding, dtype=float), use_rank
-            )
+            ranks_arr = np.asarray(ranks, dtype=float)
+            crowding_arr = np.asarray(crowding, dtype=float)
+            if use_rank:
+                return self._linear_rank_weights(self._nsga_tie_key(ranks_arr, crowding_arr))
+            return self._nsga_weights(ranks_arr, crowding_arr)
         return self._scalar_weights(np.asarray(scores, dtype=float), use_rank)
 
     @staticmethod
-    def _scalar_weights(values: np.ndarray, use_rank: bool) -> np.ndarray:
+    def _linear_rank_weights(keys: np.ndarray) -> np.ndarray:
+        """Linear ranking on a lower-is-better key.
+
+        The best individual gets weight ``n`` and the worst weight ``1``. Equal
+        keys share the average of the positions they occupy, so individuals of
+        equal quality are equally likely to be selected regardless of where
+        they sit in the population. Non-finite keys rank last.
+        """
+        n = len(keys)
+        keys = np.where(np.isfinite(keys), keys, np.inf)
+        order = np.argsort(keys, kind="stable")
+        position = np.empty(n)
+        position[order] = np.arange(n, dtype=float)
+        _, groups = np.unique(keys, return_inverse=True)
+        groups = groups.reshape(-1)
+        position = (np.bincount(groups, weights=position) / np.bincount(groups))[groups]
+        weights = n - position
+        return np.asarray(weights / weights.sum())
+
+    @staticmethod
+    def _nsga_tie_key(ranks: np.ndarray, crowding: np.ndarray) -> np.ndarray:
+        """Dense lower-is-better key: front first, then larger crowding distance.
+
+        Individuals with the same front and crowding distance get the same key.
+        """
+        rows = np.column_stack((ranks, -crowding))
+        _, key = np.unique(rows, axis=0, return_inverse=True)
+        return np.asarray(key.reshape(-1), dtype=float)
+
+    @classmethod
+    def _scalar_weights(cls, values: np.ndarray, use_rank: bool) -> np.ndarray:
         """Weights for minimisation: better (lower) values get larger weights."""
         n = len(values)
         if use_rank:
-            order = np.argsort(np.where(np.isfinite(values), values, np.inf), kind="stable")
-            ranks = np.empty(n)
-            ranks[order] = np.arange(n, dtype=float)
-            weights = n - ranks
-            return np.asarray(weights / weights.sum())
+            return cls._linear_rank_weights(values)
         finite = np.isfinite(values)
         if not np.any(finite):
             return np.full(n, 1.0 / n)
@@ -155,12 +183,9 @@ class ParentSelector:
         return np.asarray(weights / weights.sum())
 
     @staticmethod
-    def _nsga_weights(ranks: np.ndarray, crowding: np.ndarray, use_rank: bool) -> np.ndarray:
-        """Weights from NSGA-II rank, mildly boosted by crowding distance."""
+    def _nsga_weights(ranks: np.ndarray, crowding: np.ndarray) -> np.ndarray:
+        """Roulette/SUS weights from NSGA-II rank, mildly boosted by crowding distance."""
         n = len(ranks)
-        if use_rank:
-            weights = np.maximum(n - ranks, 1.0)
-            return np.asarray(weights / weights.sum())
         finite = np.isfinite(crowding)
         if not np.any(finite):
             crowd_norm = np.ones(n)

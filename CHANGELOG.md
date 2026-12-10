@@ -4,6 +4,18 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `SelectionMethod.RANK` in multi-objective mode now applies linear ranking
+  (best weight *n*, worst weight 1) over the NSGA-II order (front, then
+  crowding distance), as documented. Previously the weight was `n - front`,
+  which made selection almost uniform.
+- `SelectionMethod.RANK` gives individuals of equal quality equal weights
+  (average rank) instead of favouring those earlier in the population.
+- Seeded runs that use `RANK` selection produce different results than before.
+
 ## [1.0.0] - 2026-11-19
 
 First release.
