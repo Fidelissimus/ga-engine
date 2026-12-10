@@ -48,7 +48,12 @@ class RecommendSettingsTests(unittest.TestCase):
                          **kwargs).run(max_generations=2)
 
     def test_many_objectives_use_nsga3_with_a_covering_population(self):
-        for objectives in (3, 5, 8):
+        # 10 objectives: the lattice fitting 140 individuals has only 55 directions, so the
+        # finer 220-direction lattice is chosen and the population grows to cover it.
+        many = recommend_settings(RealRepresentation(14, (0.0, 1.0)), objectives=10)
+        self.assertEqual(many.engine_kwargs["population_size"], 220)
+        self.assertTrue(any("raised to 220" in note for note in many.notes))
+        for objectives in (3, 5, 8, 10):
             with self.subTest(objectives=objectives):
                 rep = RealRepresentation(objectives + 4, (0.0, 1.0))
                 kwargs = recommend_settings(rep, objectives=objectives).engine_kwargs

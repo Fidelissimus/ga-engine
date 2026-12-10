@@ -22,6 +22,19 @@ python tools/generate_api_docs.py --check     # docs/api.md matches the source
 If the last check fails after you changed a docstring or signature, run
 `python tools/generate_api_docs.py` and commit the result.
 
+### Coverage
+
+```bash
+pip install coverage
+coverage run -m unittest discover -s tests -t .
+coverage report                               # fails below the floor in pyproject.toml
+```
+
+Branch coverage is measured over `ga_engine` (about 95 % at the time of
+writing; the floor is 93 %). Code run inside worker processes is not counted.
+A new module should arrive with tests that cover its branches. The report's
+`Missing` column shows what is left.
+
 ### Solution quality
 
 Changes to operators, selection, survival or adaptation can make the search
@@ -67,6 +80,11 @@ Tests use only the standard library (`unittest`), one module per area in
   NumPy version only; if a test fails on just one NumPy version, check whether it
   depends on an exact random stream and loosen it (the documentation's `output`
   blocks should likewise avoid exact floating-point digits).
+- Invariants that must hold for *every* input belong in
+  `tests/test_properties.py`. It checks them over hundreds of random
+  representations, operators and parameters drawn from fixed seeds, so a
+  failure names a reproducible case. A new representation or operator should
+  be added to its generators.
 - Anything involving worker processes needs picklable, module-level functions
   (see `tests/helpers.py` and `ga_engine/benchmarks.py`).
 - Checkpoint changes need a round-trip test for both `.json` and `.npz`, and, if

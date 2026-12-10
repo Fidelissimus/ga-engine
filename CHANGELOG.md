@@ -61,6 +61,13 @@ All notable changes are documented here. The format follows
   duplicates (exact values by default; override for tolerances or equivalent
   encodings). `merge_immigrants` accepts a `key` to drop duplicates.
 
+- Randomised property tests (`tests/test_properties.py`, standard library
+  only) cover every representation and operator over 300 random cases:
+  validity, untouched inputs, seeded determinism, gene conservation of exchange
+  crossovers, and repair idempotence.
+- Coverage configuration in `pyproject.toml` (branch coverage, 93 % floor;
+  currently about 95 %), described in CONTRIBUTING.
+
 ### Changed
 
 - Faster generations: genome validation no longer runs twice per genome, and

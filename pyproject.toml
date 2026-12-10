@@ -34,6 +34,20 @@ python_version = "3.10"
 files = ["ga_engine"]
 strict = true
 
+[tool.coverage.run]
+branch = true
+source = ["ga_engine"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 93
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@(abc\\.)?abstractmethod",
+]
+
 [[tool.mypy.overrides]]
 module = ["matplotlib", "matplotlib.*"]
 ignore_missing_imports = true
