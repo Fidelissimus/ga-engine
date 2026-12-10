@@ -134,6 +134,12 @@ class MigrationTests(unittest.TestCase):
         self.assertNotIn((5.0, 5.0), [m.fitness for m in migrants])
         self.assertTrue(all(math.isinf(m.crowding_distance) or m.rank == 0 for m in migrants))
 
+    def test_multi_objective_emigrants_fill_up_from_later_fronts(self):
+        # A chain of mutually dominating points: every front has one member.
+        population = [mo(i, i) for i in (3, 0, 5, 1, 4, 2)]
+        migrants = select_emigrants(population, 3, multi_objective=True, score=lambda i: 0.0)
+        self.assertEqual([m.fitness for m in migrants], [(0.0, 0.0), (1.0, 1.0), (2.0, 2.0)])
+
     def test_empty_inputs(self):
         self.assertEqual(select_emigrants([], 3, multi_objective=False, score=lambda i: 0.0), [])
         self.assertEqual(select_emigrants([ind(1)], 0, multi_objective=False, score=lambda i: 0.0), [])

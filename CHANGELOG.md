@@ -27,6 +27,10 @@ All notable changes are documented here. The format follows
   starts. The assigned value becomes the current and the starting value, the
   adaptation bounds include it, and values outside `[0, 1]` (or not numbers)
   raise `ConfigurationError` instead of being accepted.
+- Multi-objective islands now send `migration_size` emigrants even when their
+  first Pareto front is smaller than that; the remainder comes from the next
+  fronts in NSGA-II order. Previously fewer migrants were sent. Runs whose
+  fronts were always large enough are unchanged.
 
 ## [1.0.0] - 2026-11-19
 

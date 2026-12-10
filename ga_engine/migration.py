@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Callable, List, Sequence
 
 from .models import Individual
-from .multiobjective import assign_rank_and_crowding, nsga2_order
+from .multiobjective import nsga2_order
 
 ScoreFunction = Callable[[Individual], float]
 
@@ -19,19 +19,19 @@ def select_emigrants(
 ) -> List[Individual]:
     """Choose the individuals that leave a population.
 
-    Single-objective: the ``count`` best by ``score``. Multi-objective: members
-    of the first front with the largest crowding distance, so migrants are
-    both good and diverse.
+    Single-objective: the ``count`` best by ``score``. Multi-objective: the
+    first ``count`` individuals in NSGA-II order, i.e. members of the first
+    front with the largest crowding distance (good and diverse), continuing
+    into later fronts only when the first front is smaller than ``count``.
 
     Returns:
-        Clones, so the source population is not aliased.
+        ``min(count, len(population))`` clones, so the source population is
+        not aliased.
     """
     if not population or count <= 0:
         return []
     if multi_objective:
-        first_front = assign_rank_and_crowding(population)[0]
-        ordered = sorted(first_front, key=lambda i: -population[i].crowding_distance)
-        return [population[i].clone() for i in ordered[:count]]
+        return [population[i].clone() for i in nsga2_order(population)[:count]]
     return [ind.clone() for ind in sorted(population, key=score)[:count]]
 
 
