@@ -8,7 +8,7 @@ standards are, and how to get a change merged.
 ```bash
 python -m venv .venv
 # Windows (PowerShell): .venv\Scripts\Activate.ps1      macOS / Linux: source .venv/bin/activate
-pip install -e . mypy
+pip install -e ".[dev]"     # mypy, coverage, build, twine, matplotlib
 ```
 
 ## The checks every change must pass

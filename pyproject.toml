@@ -1,24 +1,47 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ga-engine"
 dynamic = ["version"]
-description = "A modular genetic algorithm toolkit: real, binary and permutation genomes, NSGA-II, island model and atomic checkpoints."
+description = "A modular genetic algorithm toolkit: real, integer, binary, permutation and mixed genomes, NSGA-II and NSGA-III, island model, atomic checkpoints."
 readme = "README.md"
-requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Fidelissimus" }]
+requires-python = ">=3.10"
 dependencies = ["numpy>=1.22"]
+keywords = [
+    "genetic algorithm", "evolutionary computation", "optimization", "multi-objective",
+    "nsga-ii", "nsga-iii", "island model",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
 
 [project.optional-dependencies]
 plot = ["matplotlib>=3.5"]
-keywords = ["genetic algorithm", "evolutionary computation", "optimization", "nsga-ii", "island model"]
-classifiers = [
-    "Programming Language :: Python :: 3",
-    "Intended Audience :: Science/Research",
-    "Topic :: Scientific/Engineering",
-    "Typing :: Typed",
-]
+dev = ["mypy>=1.10", "coverage>=7", "build>=1", "twine>=5", "matplotlib>=3.5"]
+
+[project.urls]
+Homepage = "https://github.com/Fidelissimus/ga-engine"
+Documentation = "https://github.com/Fidelissimus/ga-engine/tree/main/docs"
+Changelog = "https://github.com/Fidelissimus/ga-engine/blob/main/CHANGELOG.md"
+Issues = "https://github.com/Fidelissimus/ga-engine/issues"
 
 [tool.setuptools.dynamic]
 version = { attr = "ga_engine._version.__version__" }

@@ -58,7 +58,7 @@ gradient-based or covariance-matrix methods; see
 
 ## Installation
 
-Requires Python **3.9+** and **NumPy 1.22+**. From a clone of this repository:
+Requires Python **3.10+** and **NumPy 1.22+**. MIT licensed (see [LICENSE](LICENSE)). From a clone of this repository:
 
 ```bash
 python -m venv .venv
@@ -203,7 +203,7 @@ ga-engine/
 ```bash
 python -m unittest discover -s tests -t .     # run the tests (standard library only)
 
-pip install mypy
+pip install -e ".[dev]"                       # mypy, coverage, build, twine, matplotlib
 mypy                                          # strict static typing (configured in pyproject.toml)
 
 python tools/generate_api_docs.py             # regenerate docs/api.md after changing docstrings
@@ -217,11 +217,15 @@ the code. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Verified while building this release:
 
-- The full test suite passes on Python 3.12.3 with NumPy 2.5.4 (Linux) and on
-  Python 3.14.7 with NumPy 2.5.1 (Windows 11). It covers parallel evaluation,
-  atomic writes, corrupt-file handling and bit-exact resume.
+- The full test suite passes on Python 3.14.7 with NumPy 2.5.1 and on the
+  declared minimums, Python 3.10.6 with NumPy 1.22.4 (both Windows 11), and
+  earlier on Python 3.12.3 with NumPy 2.5.4 (Linux). It covers parallel
+  evaluation, atomic writes, corrupt-file handling, bit-exact resume and
+  randomised operator properties; branch coverage is about 95 %.
 - `mypy --strict` reports no issues, all examples run, and every Python block in the
   documentation is executed by the tests.
+- A GitHub Actions workflow (`.github/workflows/ci.yml`) runs the suite on Linux,
+  Windows and macOS for Python 3.10-3.14 with the minimum and the latest NumPy.
 - Parallel speed-up, on a 12-core Windows machine with an objective costing
   about 1 ms: four islands in four worker processes ran 40 generations in 1.1 s
   instead of 1.9-2.2 s (identical results). Parallel *evaluation* with four workers
@@ -229,17 +233,15 @@ Verified while building this release:
 
 Not verified:
 
-- Python versions below 3.12, NumPy versions other than 2.5. Python 3.9 and
-  NumPy 1.22 are the declared minimums; the sources contain no syntax newer than
-  3.9, but they have not been run there.
-- macOS.
+- macOS and the intermediate Python versions were not run locally; the CI
+  workflow covers them once it runs on GitHub.
 - Multi-objective runs with very large populations: sorting is tested up to
   20 000 individuals (memory O(n · m) above 1 500), but crowding distance and
   survival have not been profiled at that size.
 
 Design limits: islands run in processes on one machine (no distributed
 computing), and in parallel mode stopping criteria are checked at migration points;
-genomes are homogeneous (all real, all integer, ...); there is no built-in plotting. Random streams are stable for a given NumPy version,
+plotting needs the optional matplotlib extra. Random streams are stable for a given NumPy version,
 not guaranteed across versions.
 
 ## Contributing

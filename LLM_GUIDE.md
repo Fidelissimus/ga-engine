@@ -16,7 +16,7 @@
 an objective function and a description of what a solution looks like; it evolves
 a population and returns the best solution.
 
-- Depends only on NumPy. Python 3.9+.
+- Depends only on NumPy (matplotlib optional, for `ga_engine.plotting`). Python 3.10+.
 - **Always minimises.** To maximise `f`, minimise `-f`.
 - Genome kinds: real vectors, integer vectors, bit strings, permutations, or your
   own `Representation` subclass. A genome is a 1-D NumPy array. All genes in one

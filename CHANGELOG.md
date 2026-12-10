@@ -6,6 +6,12 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-10
+
+Faster, better searches and many-objective support. Seeded results change for
+real-valued genomes (new SBX), for runs that relied on the old default
+`mutation_prob`, and for `RANK` selection; see *Changed* and *Fixed*.
+
 ### Added
 
 - `ga_engine.metrics`: exact `hypervolume` (any number of objectives), `igd`
@@ -60,7 +66,14 @@ All notable changes are documented here. The format follows
 - `Representation.genome_key(genes)` defines when two genomes count as
   duplicates (exact values by default; override for tolerances or equivalent
   encodings). `merge_immigrants` accepts a `key` to drop duplicates.
-
+- MIT `LICENSE`; complete package metadata (license, authors, URLs,
+  classifiers) and a `dev` extra (`pip install -e ".[dev]"`: mypy, coverage,
+  build, twine, matplotlib).
+- GitHub Actions: `ci.yml` runs the tests on Linux, Windows and macOS for
+  Python 3.10-3.14 with the latest NumPy and with NumPy 1.22.4, plus mypy, the
+  API-reference check, coverage and a package build. `release.yml` publishes to
+  PyPI (trusted publishing) when a `v*` tag matching the package version is
+  pushed.
 - Randomised property tests (`tests/test_properties.py`, standard library
   only) cover every representation and operator over 300 random cases:
   validity, untouched inputs, seeded determinism, gene conservation of exchange
@@ -70,6 +83,8 @@ All notable changes are documented here. The format follows
 
 ### Changed
 
+- Python 3.10 is now the minimum (3.9 is end-of-life). The full suite was run
+  on Python 3.10.6 with NumPy 1.22.4, the declared minimums.
 - Faster generations: genome validation no longer runs twice per genome, and
   the real, integer and binary checks use one combined comparison (about 25 %
   less time per generation on a 10-D sphere; results are unchanged).
