@@ -564,6 +564,11 @@ CSV (`from ga_engine.export import stats_to_csv, individuals_to_csv`):
 split into `name[0]`, `name[1]`, ...); `individuals_to_csv(result, "front.csv")`
 writes the Pareto front (or best individual); omit the path to get the text.
 
+Plots (needs `pip install "ga-engine[plot]"`; `from ga_engine.plotting import
+plot_convergence, plot_pareto_front`): `plot_convergence(result)` (single-objective
+only), `plot_pareto_front(result, reference_front=...)` (2, 3 or more objectives).
+Both take `ax=` and return the matplotlib axes.
+
 Multi-objective quality (`from ga_engine.metrics import hypervolume, igd, gd`):
 `hypervolume(front, reference_point)` (larger is better),
 `igd(front, reference_front)` and `gd(front, reference_front)` (smaller is

@@ -68,6 +68,13 @@ SUBMODULES: Sequence[Tuple[str, str, Sequence[str], str]] = (
         "Importable from `ga_engine.export`. Standard library only.",
     ),
     (
+        "Plotting",
+        "ga_engine.plotting",
+        ("plot_convergence", "plot_pareto_front"),
+        "Importable from `ga_engine.plotting`. Needs matplotlib (`pip install \"ga-engine[plot]\"`), "
+        "imported only when a function is called.",
+    ),
+    (
         "NSGA-III reference directions",
         "ga_engine.nsga3",
         ("reference_directions", "direction_count", "default_partitions"),

@@ -237,17 +237,23 @@ gene_0,gene_1,fitness,
 `individuals_to_csv(result)` writes the Pareto front of a multi-objective
 result (genes, `f_0`, `f_1`, ..., violation, rank, crowding distance, age).
 
-To plot convergence (matplotlib is not a dependency; install it yourself):
+To plot a run, install the optional `plot` extra (`pip install
+"ga-engine[plot]"`, which adds matplotlib) and use `ga_engine.plotting`.
+`plot_convergence` draws the best and mean fitness per generation (log scale
+when the values span more than two orders of magnitude). `plot_pareto_front`
+draws a 2-D or 3-D front, or parallel coordinates for four or more objectives,
+optionally over the true front. Both accept an `ax=` to draw into your own
+figure and return the axes:
 
 ```python
 # doctest: skip
 import matplotlib.pyplot as plt
 
-plt.plot(ga.best_fitness_history, label="best so far")
-plt.plot(result.stats["mean_fitness"], label="population mean")
-plt.xlabel("generation")
-plt.yscale("log")
-plt.legend()
+from ga_engine.benchmarks import zdt1_pareto_front
+from ga_engine.plotting import plot_convergence, plot_pareto_front
+
+plot_convergence(result, title="sphere")
+plot_pareto_front(mo_result, reference_front=zdt1_pareto_front())
 plt.show()
 ```
 

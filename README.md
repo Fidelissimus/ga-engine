@@ -73,7 +73,8 @@ pip install -e .
 
 NumPy is the single runtime dependency: it provides the vectorised numerics
 (population sorting, operators) and the `numpy.random.Generator` that the
-reproducibility guarantees are built on.
+reproducibility guarantees are built on. `pip install -e ".[plot]"` adds
+matplotlib for the optional `ga_engine.plotting` helpers.
 
 Without installing, put the project root on `PYTHONPATH`
 (PowerShell: `$env:PYTHONPATH = "."`; bash: `export PYTHONPATH=$PWD`).

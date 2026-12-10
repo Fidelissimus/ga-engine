@@ -42,6 +42,11 @@ All notable changes are documented here. The format follows
   `individuals_to_csv` (genes, objectives and bookkeeping of a population or
   Pareto front) and `read_stats_csv`. Standard library only; floats round-trip
   exactly.
+- `ga_engine.plotting` with an optional `plot` extra (matplotlib):
+  `plot_convergence` (best and mean fitness per generation) and
+  `plot_pareto_front` (2-D / 3-D scatter or parallel coordinates for four or
+  more objectives, optionally over the true front). matplotlib is imported only
+  when a plot is drawn; the core package still depends on NumPy alone.
 - `Representation.genome_key(genes)` defines when two genomes count as
   duplicates (exact values by default; override for tolerances or equivalent
   encodings). `merge_immigrants` accepts a `key` to drop duplicates.

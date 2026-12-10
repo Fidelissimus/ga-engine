@@ -18,6 +18,7 @@ sections at the end, which name their module.
 - **Test problems** (`ga_engine.benchmarks`): [`sphere`](#sphere), [`rastrigin`](#rastrigin), [`rosenbrock`](#rosenbrock), [`ackley`](#ackley), [`zdt1`](#zdt1), [`zdt1_pareto_front`](#zdt1_pareto_front), [`dtlz2`](#dtlz2), [`dtlz2_pareto_front`](#dtlz2_pareto_front), [`onemax`](#onemax), [`KnapsackProblem`](#class-knapsackproblem), [`TspProblem`](#class-tspproblem)
 - **Quality metrics** (`ga_engine.metrics`): [`hypervolume`](#hypervolume), [`igd`](#igd), [`gd`](#gd), [`objective_matrix`](#objective_matrix)
 - **CSV export** (`ga_engine.export`): [`stats_to_csv`](#stats_to_csv), [`individuals_to_csv`](#individuals_to_csv), [`read_stats_csv`](#read_stats_csv)
+- **Plotting** (`ga_engine.plotting`): [`plot_convergence`](#plot_convergence), [`plot_pareto_front`](#plot_pareto_front)
 - **NSGA-III reference directions** (`ga_engine.nsga3`): [`reference_directions`](#reference_directions), [`direction_count`](#direction_count), [`default_partitions`](#default_partitions)
 
 ## Engines
@@ -1625,6 +1626,74 @@ read_stats_csv(
 Read a file written by `stats_to_csv` back as columns of floats.
 
 Empty cells become ``None``; expanded columns keep their ``name[i]`` keys.
+
+## Plotting
+
+Importable from `ga_engine.plotting`. Needs matplotlib (`pip install "ga-engine[plot]"`), imported only when a function is called.
+
+### `plot_convergence`
+
+```python
+plot_convergence(
+    run: Union[RunResult, Stats],
+    ax: Optional[Any] = None,
+    *,
+    log_scale: Optional[bool] = None,
+    title: Optional[str] = None,
+) -> Any
+```
+
+Plot the best and mean fitness of each generation (single-objective).
+
+**Args**
+
+- `run`: A `RunResult`, ``ga.stats`` or one entry of ``result.island_stats``.
+- `ax`: Axes to draw into; a new figure is created when ``None``.
+- `log_scale`: Logarithmic y axis. ``None`` chooses it when every value is positive and they span more than two orders of magnitude.
+- `title`: Optional axes title.
+
+**Returns**
+
+- The matplotlib axes.
+
+**Raises**
+
+- `ValueError`: For multi-objective statistics (use `plot_pareto_front`).
+
+### `plot_pareto_front`
+
+```python
+plot_pareto_front(
+    front: Front,
+    ax: Optional[Any] = None,
+    *,
+    reference_front: Optional[np.ndarray] = None,
+    objective_names: Optional[Sequence[str]] = None,
+    title: Optional[str] = None,
+) -> Any
+```
+
+Plot a Pareto front, optionally over a known true front.
+
+Two objectives give a scatter plot, three a 3-D scatter, four or more a
+parallel-coordinates plot (one line per solution, objectives scaled to
+[0, 1] by the plotted range).
+
+**Args**
+
+- `front`: A multi-objective `RunResult`, a list of individuals or an ``(n, m)`` array.
+- `ax`: Axes to draw into (a 3-D axes for three objectives); created when ``None``.
+- `reference_front`: ``(k, m)`` points of the true front, drawn in grey.
+- `objective_names`: Axis labels (default ``f1``, ``f2``, ...).
+- `title`: Optional axes title.
+
+**Returns**
+
+- The matplotlib axes.
+
+**Raises**
+
+- `ValueError`: If the front has fewer than two objectives or the reference front has a different number of objectives.
 
 ## NSGA-III reference directions
 
