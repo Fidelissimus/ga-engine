@@ -22,13 +22,14 @@ An arrow means "imports". The levels below are computed from the actual imports;
 there are no cycles (`snapshots` refers to the engine only for type checking).
 
 ```text
- L5  islands
- L4  engine
- L3  evaluation  reproduction  replacement  progress  migration  snapshots
+ L6  islands
+ L5  engine
+ L4  replacement
+ L3  evaluation  reproduction  progress  migration  snapshots  nsga3
  L2  config  fitness  multiobjective  statistics  checkpoint  metrics
      representations/{real, integer, binary, permutation}
- L1  models  selection  termination  adaptation  representations/base
- L0  enums  errors  aliases  logging_utils
+ L1  models  selection  termination  adaptation  representations/base  benchmarks
+ L0  enums  errors  aliases  logging_utils  simplex
 ```
 
 | Module | Responsibility |
@@ -41,12 +42,14 @@ there are no cycles (`snapshots` refers to the engine only for type checking).
 | `termination` | `StopCriteria` and `StopReason`, shared by the engine and the island model |
 | `fitness` | Normalising what user code returns; constraint penalty; the single definition of "better" (`FitnessComparator`) |
 | `multiobjective` | Vectorised constrained dominance, non-dominated fronts, crowding distance, NSGA-II ordering |
+| `simplex` | Das-Dennis lattices on the unit simplex (reference directions, true-front sampling) |
+| `nsga3` | NSGA-III survival: normalisation by ideal point and intercepts, association with reference directions, niching of the last front |
 | `config` | `GAConfig` (frozen) and `build_config`: validation of every setting, resolution of default operators |
 | `statistics` | `GenerationStatistics`: one row per generation |
 | `checkpoint` | `EngineSnapshot`, strict-JSON / NPZ I/O, atomic writes |
 | `evaluation` | `Evaluator`: the only code that runs user functions; serial or process pool; failure policy; counters |
 | `reproduction` | `Reproducer`: parent selection, recombination, mutation; reports mutation trials; duplicate elimination (by `Representation.genome_key`) when enabled |
-| `replacement` | Survivor-selection functions and `SurvivalPolicy`; age bookkeeping |
+| `replacement` | Survivor-selection functions and `SurvivalPolicy` (generational, steady-state, NSGA-II, NSGA-III); age bookkeeping |
 | `progress` | `ProgressTracker`: best-so-far, stagnation, restart counters |
 | `migration` | Choosing emigrants and merging immigrants for the island model |
 | `snapshots` | Mapping between a live engine and an `EngineSnapshot` (capture, validate, install) |

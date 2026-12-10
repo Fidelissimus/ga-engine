@@ -37,6 +37,7 @@ from .config import GAConfig, build_config
 from .enums import (
     CrossoverMethod,
     EvaluationErrorPolicy,
+    MultiObjectiveAlgorithm,
     MutationMethod,
     ReplacementMethod,
     SelectionMethod,
@@ -129,6 +130,13 @@ class GeneticAlgorithm:
             mutated again (then replaced by a random genome). Generational
             single-objective children are left alone, because copies are how
             parents survive there. Equality is ``representation.genome_key``.
+        multi_objective_algorithm: ``NSGA2`` (default; crowding distance) or
+            ``NSGA3`` (reference-direction niching, for four or more
+            objectives). Requires ``multi_objective=True`` for ``NSGA3``.
+        reference_partitions: NSGA-III lattice divisions per objective axis;
+            the number of reference directions is ``C(m + p - 1, p)``.
+            ``None`` picks the largest ``p`` whose direction count does not
+            exceed ``population_size``.
 
     Attributes:
         config: The resolved, immutable :class:`~ga_engine.config.GAConfig`.
@@ -175,6 +183,8 @@ class GeneticAlgorithm:
         evaluation_error_policy: EvaluationErrorPolicy = EvaluationErrorPolicy.PENALIZE,
         vectorized: bool = False,
         eliminate_duplicates: bool = False,
+        multi_objective_algorithm: MultiObjectiveAlgorithm = MultiObjectiveAlgorithm.NSGA2,
+        reference_partitions: Optional[int] = None,
     ) -> None:
         if not isinstance(representation, Representation):
             raise ConfigurationError("representation must be a Representation instance")
@@ -210,6 +220,8 @@ class GeneticAlgorithm:
             evaluation_error_policy=evaluation_error_policy,
             vectorized=vectorized,
             eliminate_duplicates=eliminate_duplicates,
+            multi_objective_algorithm=multi_objective_algorithm,
+            reference_partitions=reference_partitions,
         )
         if config.verbose:
             enable_console_logging(logging.DEBUG)
@@ -255,6 +267,9 @@ class GeneticAlgorithm:
             generational=config.replacement_method == ReplacementMethod.GENERATIONAL,
             elitism_count=config.elitism_count,
             score=self.comparator.effective,
+            algorithm=config.multi_objective_algorithm,
+            reference_partitions=config.reference_partitions,
+            rng=self.rng,
         )
         self.progress = ProgressTracker(
             self.comparator, config.multi_objective, config.stagnation_tolerance

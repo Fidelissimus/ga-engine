@@ -28,6 +28,15 @@ All notable changes are documented here. The format follows
   in multi-objective and steady-state runs, duplicate children are mutated
   again (ZDT1 median IGD 0.0084 → 0.0077). Off by default; generational
   single-objective children are not affected.
+- NSGA-III for many-objective problems:
+  `multi_objective_algorithm=MultiObjectiveAlgorithm.NSGA3` niches the last
+  admitted front on Das-Dennis reference directions (`reference_partitions`
+  sets the lattice; by default it fits the population). On DTLZ2 the median
+  IGD drops from 0.075 to 0.0072 with 3 objectives and from 0.53 to 0.21 with
+  5. The new `ga_engine.nsga3` module exposes `reference_directions`,
+  `direction_count` and `default_partitions`.
+- `ga_engine.benchmarks.dtlz2` (any number of objectives, batch-capable) and
+  `dtlz2_pareto_front`; a `dtlz2-3obj` NSGA-III case in the benchmark suite.
 - `Representation.genome_key(genes)` defines when two genomes count as
   duplicates (exact values by default; override for tolerances or equivalent
   encodings). `merge_immigrants` accepts a `key` to drop duplicates.

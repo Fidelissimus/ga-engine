@@ -307,6 +307,40 @@ True
 True
 ```
 
+**Many objectives: NSGA-III.** Crowding distance spreads solutions well along
+a two-objective front but loses its grip as objectives are added.
+`multi_objective_algorithm=MultiObjectiveAlgorithm.NSGA3` keeps the same
+non-dominated sorting and fills the last admitted front by niching on evenly
+spread reference directions instead. Over 5 seeds of DTLZ2 the median IGD was
+0.075 (NSGA-II) against 0.0072 (NSGA-III) with 3 objectives, and 0.53 against
+0.21 with 5. Give it a population at least as large as the number of
+directions (`reference_partitions` sets the lattice; by default it is chosen
+to fit `population_size`):
+
+```python
+from ga_engine import GeneticAlgorithm, MultiObjectiveAlgorithm, RealRepresentation
+from ga_engine.benchmarks import dtlz2, dtlz2_pareto_front
+from ga_engine.metrics import igd
+from ga_engine.nsga3 import direction_count
+
+print(direction_count(3, 12))                 # reference directions for 3 objectives, p = 12
+
+ga = GeneticAlgorithm(
+    92, RealRepresentation(7, (0.0, 1.0)), dtlz2, multi_objective=True,
+    multi_objective_algorithm=MultiObjectiveAlgorithm.NSGA3, rng_seed=4,
+)
+result = ga.run(max_generations=60)
+print(igd(result, dtlz2_pareto_front(3, 12)) < 0.05)
+```
+
+```output
+91
+True
+```
+
+NSGA-III changes only survival. Parent selection, emigrant choice and
+restarts still use rank and crowding distance.
+
 **Duplicate elimination.** NSGA-II keeps parents and children together, so a
 child that copies a population member wastes its evaluation and a slot of the
 front. `eliminate_duplicates=True` mutates such children again before they are

@@ -19,6 +19,7 @@ import numpy as np
 from .enums import (
     CrossoverMethod,
     EvaluationErrorPolicy,
+    MultiObjectiveAlgorithm,
     MutationMethod,
     ReplacementMethod,
     SelectionMethod,
@@ -66,6 +67,9 @@ class GAConfig:
         vectorized: Whether user functions receive a whole batch as a matrix.
         eliminate_duplicates: Whether new genomes that duplicate one already
             in the population are varied again before evaluation.
+        multi_objective_algorithm: Survival scheme of multi-objective runs.
+        reference_partitions: NSGA-III reference-lattice divisions (``None`` =
+            chosen from the population size once the objective count is known).
     """
 
     population_size: int
@@ -93,6 +97,8 @@ class GAConfig:
     verbose: bool
     vectorized: bool = False
     eliminate_duplicates: bool = False
+    multi_objective_algorithm: MultiObjectiveAlgorithm = MultiObjectiveAlgorithm.NSGA2
+    reference_partitions: Optional[int] = None
 
     def __getstate__(self) -> Dict[str, Any]:
         """Pickle support: read-only mapping proxies are stored as plain dicts."""
@@ -185,6 +191,8 @@ def build_config(
     evaluation_error_policy: EvaluationErrorPolicy,
     vectorized: bool = False,
     eliminate_duplicates: bool = False,
+    multi_objective_algorithm: MultiObjectiveAlgorithm = MultiObjectiveAlgorithm.NSGA2,
+    reference_partitions: Any = None,
 ) -> GAConfig:
     """Validate raw arguments and build a :class:`GAConfig`.
 
@@ -207,9 +215,17 @@ def build_config(
         ("mutation_method", MutationMethod, mutation_method),
         ("replacement_method", ReplacementMethod, replacement_method),
         ("evaluation_error_policy", EvaluationErrorPolicy, evaluation_error_policy),
+        ("multi_objective_algorithm", MultiObjectiveAlgorithm, multi_objective_algorithm),
     ):
         if not isinstance(value, enum_type):
             raise ConfigurationError(f"{name} must be a {enum_type.__name__} member")
+
+    if multi_objective_algorithm == MultiObjectiveAlgorithm.NSGA3 and not multi_objective:
+        raise ConfigurationError("multi_objective_algorithm=NSGA3 requires multi_objective=True")
+    if reference_partitions is not None:
+        if multi_objective_algorithm != MultiObjectiveAlgorithm.NSGA3:
+            raise ConfigurationError("reference_partitions only applies to MultiObjectiveAlgorithm.NSGA3")
+        reference_partitions = _integer("reference_partitions", reference_partitions, 1)
 
     if restart_on_stagnation is not None:
         restart_on_stagnation = _integer("restart_on_stagnation", restart_on_stagnation, 1)
@@ -272,4 +288,6 @@ def build_config(
         verbose=bool(verbose),
         vectorized=bool(vectorized),
         eliminate_duplicates=bool(eliminate_duplicates),
+        multi_objective_algorithm=multi_objective_algorithm,
+        reference_partitions=reference_partitions,
     )

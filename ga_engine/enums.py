@@ -46,6 +46,19 @@ class ReplacementMethod(Enum):
     STEADY_STATE = "steady_state"
 
 
+class MultiObjectiveAlgorithm(Enum):
+    """Survival scheme of multi-objective runs.
+
+    ``NSGA2`` keeps the last admitted front's most isolated members by crowding
+    distance; best for two or three objectives. ``NSGA3`` niches the last front
+    on evenly spread reference directions, which keeps a well-spread front with
+    four or more objectives.
+    """
+
+    NSGA2 = "nsga2"
+    NSGA3 = "nsga3"
+
+
 class EvaluationErrorPolicy(Enum):
     """What to do when the user's fitness/constraint function raises.
 

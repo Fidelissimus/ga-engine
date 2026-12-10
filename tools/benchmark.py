@@ -40,6 +40,7 @@ from ga_engine import (  # noqa: E402
     GeneticAlgorithm,
     IntegerRepresentation,
     IslandModel,
+    MultiObjectiveAlgorithm,
     MutationMethod,
     PermutationRepresentation,
     RealRepresentation,
@@ -49,6 +50,8 @@ from ga_engine.benchmarks import (  # noqa: E402
     KnapsackProblem,
     TspProblem,
     ackley,
+    dtlz2,
+    dtlz2_pareto_front,
     onemax,
     rastrigin,
     rosenbrock,
@@ -94,6 +97,7 @@ def _integer_cost(genes: np.ndarray) -> float:
 KNAPSACK = KnapsackProblem.random(40, seed=7)
 TSP = TspProblem.random(25, seed=3)
 ZDT1_FRONT = zdt1_pareto_front(200)
+DTLZ2_FRONT = dtlz2_pareto_front(3, 12)
 
 
 def _knapsack(seed: int) -> Dict[str, float]:
@@ -115,6 +119,19 @@ def _zdt1(seed: int) -> Dict[str, float]:
     return {
         "hypervolume": hypervolume(result, (1.1, 1.1)),
         "igd": igd(result, ZDT1_FRONT),
+        "evaluations": float(result.evaluations),
+    }
+
+
+def _dtlz2(seed: int) -> Dict[str, float]:
+    ga = GeneticAlgorithm(
+        92, RealRepresentation(12, (0.0, 1.0)), dtlz2, multi_objective=True,
+        multi_objective_algorithm=MultiObjectiveAlgorithm.NSGA3, rng_seed=seed,
+    )
+    result = ga.run(max_generations=150)
+    return {
+        "hypervolume": hypervolume(result, (1.1, 1.1, 1.1)),
+        "igd": igd(result, DTLZ2_FRONT),
         "evaluations": float(result.evaluations),
     }
 
@@ -152,6 +169,8 @@ CASES: Sequence[Case] = (
                          mutation_prob=0.4, rng_seed=s).run(max_generations=150))),
     Case("zdt1", "multi-objective NSGA-II",
          (Metric("hypervolume", lower_is_better=False), Metric("igd"), Metric("evaluations")), _zdt1),
+    Case("dtlz2-3obj", "three objectives, NSGA-III",
+         (Metric("hypervolume", lower_is_better=False), Metric("igd"), Metric("evaluations")), _dtlz2),
     Case("islands-rastrigin-10d", "three islands, ring migration", SCALAR, _islands),
 )
 

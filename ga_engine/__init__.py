@@ -17,7 +17,7 @@ Public API (everything below is importable from the package root):
 * data: :class:`Individual`, :class:`RunResult`, :class:`StopReason`, :class:`GAConfig`
 * choices: :class:`SelectionMethod`, :class:`CrossoverMethod`,
   :class:`MutationMethod`, :class:`ReplacementMethod`,
-  :class:`EvaluationErrorPolicy`
+  :class:`EvaluationErrorPolicy`, :class:`MultiObjectiveAlgorithm`
 * errors: :class:`GAEngineError` and subclasses
 * utilities: :func:`enable_console_logging`
 """
@@ -28,6 +28,7 @@ from .engine import GeneticAlgorithm
 from .enums import (
     CrossoverMethod,
     EvaluationErrorPolicy,
+    MultiObjectiveAlgorithm,
     MutationMethod,
     ReplacementMethod,
     SelectionMethod,
@@ -68,6 +69,7 @@ __all__ = [
     "MutationMethod",
     "ReplacementMethod",
     "EvaluationErrorPolicy",
+    "MultiObjectiveAlgorithm",
     "GAEngineError",
     "ConfigurationError",
     "EvaluationError",

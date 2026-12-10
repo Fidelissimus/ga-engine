@@ -35,7 +35,10 @@ GROUPS: Sequence[Tuple[str, Sequence[str]]] = (
     ("Results and data", ("RunResult", "Individual", "StopReason")),
     (
         "Choices",
-        ("SelectionMethod", "CrossoverMethod", "MutationMethod", "ReplacementMethod", "EvaluationErrorPolicy"),
+        (
+            "SelectionMethod", "CrossoverMethod", "MutationMethod", "ReplacementMethod",
+            "MultiObjectiveAlgorithm", "EvaluationErrorPolicy",
+        ),
     ),
     ("Errors", ("GAEngineError", "ConfigurationError", "EvaluationError", "CheckpointError")),
     ("Utilities", ("enable_console_logging",)),
@@ -48,7 +51,7 @@ SUBMODULES: Sequence[Tuple[str, str, Sequence[str], str]] = (
         "ga_engine.benchmarks",
         (
             "sphere", "rastrigin", "rosenbrock", "ackley", "zdt1", "zdt1_pareto_front",
-            "onemax", "KnapsackProblem", "TspProblem",
+            "dtlz2", "dtlz2_pareto_front", "onemax", "KnapsackProblem", "TspProblem",
         ),
         "Importable from `ga_engine.benchmarks`. All are minimisation problems and are picklable.",
     ),
@@ -57,6 +60,13 @@ SUBMODULES: Sequence[Tuple[str, str, Sequence[str], str]] = (
         "ga_engine.metrics",
         ("hypervolume", "igd", "gd", "objective_matrix"),
         "Importable from `ga_engine.metrics`. Indicators for multi-objective results (minimisation).",
+    ),
+    (
+        "NSGA-III reference directions",
+        "ga_engine.nsga3",
+        ("reference_directions", "direction_count", "default_partitions"),
+        "Importable from `ga_engine.nsga3`. Used by `MultiObjectiveAlgorithm.NSGA3`; "
+        "also handy for building evenly spread reference fronts.",
     ),
 )
 

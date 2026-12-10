@@ -257,6 +257,31 @@ for individual in sorted(result.pareto_front, key=lambda ind: ind.fitness[0])[:2
 2
 ```
 
+With four or more objectives (and often three), switch the survival scheme to
+NSGA-III; everything else stays the same:
+
+```python
+import functools
+
+from ga_engine import GeneticAlgorithm, MultiObjectiveAlgorithm, RealRepresentation
+from ga_engine.benchmarks import dtlz2
+
+ga = GeneticAlgorithm(
+    100,
+    RealRepresentation(9, (0.0, 1.0)),
+    functools.partial(dtlz2, objectives=5),             # 5 objectives
+    multi_objective=True,
+    multi_objective_algorithm=MultiObjectiveAlgorithm.NSGA3,
+    rng_seed=1,
+)
+result = ga.run(max_generations=20)
+print(len(result.pareto_front[0].fitness))
+```
+
+```output
+5
+```
+
 ### T7. Expensive objective: parallel evaluation
 
 ```python
@@ -423,7 +448,7 @@ the code by the test suite.
 | `elitism_count` | `1` | Best parents preserved by generational replacement, 0..population_size |
 | `tournament_size` | `3` | Contestants per tournament, >= 1 |
 | `rng_seed` | `None` | Integer seed for reproducibility |
-| `multi_objective` | `False` | `True` = NSGA-II; the objective must return >= 2 numbers |
+| `multi_objective` | `False` | `True` = Pareto optimisation (NSGA-II unless `multi_objective_algorithm` says otherwise); the objective must return >= 2 numbers |
 | `n_workers` | `0` | `<= 1` serial; `> 1` that many processes; `-1` all CPUs. Needs a module-level objective |
 | `adaptive_mutation` | `False` | Adapt mutation intensity with the 1/5 success rule |
 | `restart_on_stagnation` | `None` | After N stagnating generations replace the worst ~10 % with random individuals |
@@ -439,6 +464,8 @@ the code by the test suite.
 | `stagnation_tolerance` | `0.0` | Improvements smaller than this do not reset stagnation (single-objective) |
 | `evaluation_error_policy` | `EvaluationErrorPolicy.PENALIZE` | `PENALIZE` (failed evaluations get infinite fitness, are counted and logged) or `RAISE` |
 | `vectorized` | `False` | `True` = the objective receives a `(count, dimensions)` matrix and returns `count` values (or `(count, objectives)`); same for constraints. Use for NumPy-written objectives |
+| `multi_objective_algorithm` | `MultiObjectiveAlgorithm.NSGA2` | `NSGA2` (2-3 objectives) or `NSGA3` (reference-direction niching; use for 4+ objectives, also better on 3); `NSGA3` needs `multi_objective=True` |
+| `reference_partitions` | `None` | NSGA-III lattice divisions per axis (`C(m+p-1, p)` directions); `None` = largest that fits `population_size` |
 | `eliminate_duplicates` | `False` | `True` = no exact copies enter the population (random genomes redrawn, duplicate immigrants dropped; in multi-objective / `STEADY_STATE` runs duplicate children are re-mutated). Recommended for multi-objective and discrete steady-state runs; no effect on generational single-objective children |
 
 <!-- params:end -->
@@ -510,6 +537,7 @@ Operator parameters (keys of `crossover_params` / `mutation_params`):
 
 Other enum members: `SelectionMethod.TOURNAMENT | ROULETTE | RANK | SUS`;
 `ReplacementMethod.GENERATIONAL | STEADY_STATE`;
+`MultiObjectiveAlgorithm.NSGA2 | NSGA3`;
 `EvaluationErrorPolicy.PENALIZE | RAISE`.
 
 ### 5.5 Results
@@ -574,6 +602,7 @@ library logs to the `"ga_engine"` logger and never configures logging itself.
 | Objective is slow | `n_workers` (module-level function + `__main__` guard), `target_fitness`, `stagnation_generations` |
 | Objective is NumPy arithmetic | `vectorized=True` with an objective that takes the whole `(count, dimensions)` matrix and returns one value per row |
 | Need the trade-off between goals | `multi_objective=True` |
+| Four or more objectives | `multi_objective_algorithm=MultiObjectiveAlgorithm.NSGA3`, population at least the number of reference directions |
 | Several local optima | `IslandModel` with differently configured islands |
 | Islands are slow and the machine has several cores | `IslandModel(..., n_workers=len(islands))` with a module-level objective and the `__main__` guard |
 | You know good starting points | `initialize_population(initial_genomes=[...])` then `run(resume=True)` |

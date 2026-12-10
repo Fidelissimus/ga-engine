@@ -8,11 +8,15 @@ by one, a survivor that came from the offspring starts at age zero.
 
 from __future__ import annotations
 
-from typing import Callable, List, Sequence
+from typing import Callable, Dict, List, Optional, Sequence
 
+import numpy as np
+
+from .enums import MultiObjectiveAlgorithm
 from .errors import ConfigurationError
 from .models import Individual
 from .multiobjective import nsga2_order
+from .nsga3 import default_partitions, nsga3_select, reference_directions
 
 ScoreFunction = Callable[[Individual], float]
 
@@ -100,17 +104,23 @@ def generational_replacement(
 class SurvivalPolicy:
     """Chooses the next population from the current one and the new offspring.
 
-    * multi-objective: NSGA-II (mu + lambda) truncation by rank and crowding;
+    * multi-objective: (mu + lambda) truncation by non-dominated front, the last
+      admitted front filled by crowding distance (NSGA-II) or reference-direction
+      niching (NSGA-III);
     * single-objective, ``generational``: offspring replace the population,
       elites displace the worst offspring when better;
     * single-objective, steady-state: (mu + lambda) truncation by ``score``.
 
     Args:
         size: Population size to maintain.
-        multi_objective: Use NSGA-II survival.
+        multi_objective: Use multi-objective survival.
         generational: Use generational replacement (single-objective).
         elitism_count: Elites preserved by generational replacement.
         score: Lower-is-better scalar score (single-objective).
+        algorithm: Multi-objective survival scheme.
+        reference_partitions: NSGA-III lattice divisions (``None`` = the
+            largest whose direction count does not exceed ``size``).
+        rng: Tie-breaking randomness for NSGA-III (required for it).
     """
 
     def __init__(
@@ -121,12 +131,35 @@ class SurvivalPolicy:
         generational: bool,
         elitism_count: int,
         score: ScoreFunction,
+        algorithm: MultiObjectiveAlgorithm = MultiObjectiveAlgorithm.NSGA2,
+        reference_partitions: Optional[int] = None,
+        rng: Optional[np.random.Generator] = None,
     ) -> None:
         self.size = size
         self.multi_objective = multi_objective
         self.generational = generational
         self.elitism_count = elitism_count
         self.score = score
+        self.algorithm = algorithm
+        self.reference_partitions = reference_partitions
+        self.rng = rng
+        self._directions: Dict[int, np.ndarray] = {}
+
+    def reference_directions(self, objectives: int) -> np.ndarray:
+        """NSGA-III reference directions for ``objectives`` objectives (cached)."""
+        if objectives not in self._directions:
+            partitions = self.reference_partitions or default_partitions(objectives, self.size)
+            self._directions[objectives] = reference_directions(objectives, partitions)
+        return self._directions[objectives]
+
+    def _nsga3_order(self, combined: Sequence[Individual]) -> List[int]:
+        """Survivor indices of ``combined`` under NSGA-III."""
+        if self.rng is None:
+            raise ConfigurationError("NSGA-III survival needs a random generator")
+        fitness = np.asarray([ind.fitness for ind in combined], dtype=float)
+        violation = np.asarray([ind.constraint_violation for ind in combined], dtype=float)
+        directions = self.reference_directions(fitness.shape[1])
+        return nsga3_select(fitness, violation, min(self.size, len(combined)), directions, self.rng)
 
     def select(
         self, population: Sequence[Individual], offspring: Sequence[Individual]
@@ -142,7 +175,10 @@ class SurvivalPolicy:
             raise ConfigurationError("replacement needs at least one offspring")
         if self.multi_objective:
             combined = list(population) + [child.clone() for child in offspring]
-            order = nsga2_order(combined)
+            if self.algorithm == MultiObjectiveAlgorithm.NSGA3:
+                order = self._nsga3_order(combined)
+            else:
+                order = nsga2_order(combined)
             return assemble_survivors(population, combined[len(population) :], order, self.size)
         if self.generational:
             if len(offspring) != self.size:

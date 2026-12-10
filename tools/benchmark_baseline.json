@@ -18,6 +18,30 @@
       },
       "seconds": 7.525
     },
+    "dtlz2-3obj": {
+      "description": "three objectives, NSGA-III",
+      "metrics": {
+        "evaluations": {
+          "best": 13892.0,
+          "mean": 13892.0,
+          "median": 13892.0,
+          "worst": 13892.0
+        },
+        "hypervolume": {
+          "best": 0.7409779628125864,
+          "mean": 0.7398473433123689,
+          "median": 0.74004689952729,
+          "worst": 0.738323306089059
+        },
+        "igd": {
+          "best": 0.005391175653659437,
+          "mean": 0.007018548040694872,
+          "median": 0.0067438919145920186,
+          "worst": 0.008809934433779918
+        }
+      },
+      "seconds": 49.362
+    },
     "integer-8d": {
       "description": "integer, creep mutation",
       "metrics": {

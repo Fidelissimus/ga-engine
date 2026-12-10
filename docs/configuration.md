@@ -70,7 +70,9 @@ for the others, so an initial `mutation_prob=0` stays 0.
 
 | Argument | Default | Description |
 | --- | --- | --- |
-| `multi_objective` | `False` | Enable NSGA-II. The objective function must return at least two values, always the same number. |
+| `multi_objective` | `False` | Enable multi-objective optimisation (NSGA-II by default). The objective function must return at least two values, always the same number. |
+| `multi_objective_algorithm` | `NSGA2` | `MultiObjectiveAlgorithm.NSGA2` fills the last admitted front by crowding distance (best for 2-3 objectives). `NSGA3` niches it on Das-Dennis reference directions, which keeps the front spread with 4 or more objectives (on 3-objective DTLZ2 it also lowered the IGD tenfold). `NSGA3` requires `multi_objective=True`. Keyword-only. |
+| `reference_partitions` | `None` | NSGA-III only: divisions `p` of each objective axis; there are `C(m + p - 1, p)` reference directions for `m` objectives (91 for `m = 3, p = 12`). `None` picks the largest `p` whose direction count does not exceed `population_size`. Integer ≥ 1. Keyword-only. |
 | `n_workers` | `0` | `<= 1` evaluates serially; `> 1` uses that many worker processes (`spawn`); `-1` means all CPUs. Functions must be picklable. |
 | `evaluation_error_policy` | `PENALIZE` | `PENALIZE`: failures get infinite fitness, are logged (one warning per batch) and counted. `RAISE`: abort with `EvaluationError`. |
 | `vectorized` | `False` | `True`: `fitness_function` (and `constraint_function`) are called once per batch with a `(count, dimensions)` matrix and must return `count` values (`(count, objectives)` in multi-objective mode; constraints `(count,)` or `(count, k)`). A wrong shape or an exception fails the whole batch under the error policy. With `n_workers > 1` the matrix is split into one chunk per worker. |

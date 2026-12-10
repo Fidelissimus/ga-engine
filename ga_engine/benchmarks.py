@@ -18,6 +18,8 @@ from typing import Any, Tuple
 
 import numpy as np
 
+from .simplex import reference_directions
+
 
 def _is_batch(x: np.ndarray) -> bool:
     """Whether ``x`` is a ``(count, dimensions)`` matrix rather than one genome."""
@@ -103,6 +105,49 @@ def zdt1_pareto_front(points: int = 100) -> np.ndarray:
     """
     f1 = np.linspace(0.0, 1.0, points)
     return np.column_stack((f1, 1.0 - np.sqrt(f1)))
+
+
+def dtlz2(x: np.ndarray, objectives: int = 3) -> Any:
+    """DTLZ2 scalable many-objective problem on ``[0, 1]^n`` (n >= objectives).
+
+    The first ``objectives - 1`` genes place a solution on the front; the rest
+    (ideally all 0.5) measure its distance from it. The true Pareto front is
+    the part of the unit sphere ``sum(f_i^2) = 1`` with all ``f_i >= 0``. Use
+    ``functools.partial(dtlz2, objectives=5)`` for another objective count
+    (``partial`` objects of module-level functions stay picklable).
+
+    Returns a tuple of ``objectives`` values for one genome, a
+    ``(count, objectives)`` array for a matrix.
+    """
+    batch = np.atleast_2d(np.asarray(x, dtype=float))
+    angles = batch[:, : objectives - 1] * (math.pi / 2.0)
+    g = np.sum(np.square(batch[:, objectives - 1 :] - 0.5), axis=1)
+    cosines = np.cos(angles)
+    values = np.empty((len(batch), objectives))
+    for i in range(objectives):
+        # f_i = (1 + g) * cos(a_0) ... cos(a_{m-2-i}) * sin(a_{m-1-i})
+        term = np.prod(cosines[:, : objectives - 1 - i], axis=1)
+        if i > 0:
+            term = term * np.sin(angles[:, objectives - 1 - i])
+        values[:, i] = (1.0 + g) * term
+    if _is_batch(x):
+        return values
+    return tuple(float(v) for v in values[0])
+
+
+def dtlz2_pareto_front(objectives: int = 3, partitions: int = 12) -> np.ndarray:
+    """Evenly spread points of the true DTLZ2 front (the positive unit-sphere orthant).
+
+    Das-Dennis directions with ``partitions`` divisions, scaled to unit length:
+    91 points for 3 objectives and 12 partitions.
+
+    Returns:
+        A ``(points, objectives)`` array, usable as the reference front of
+        :func:`ga_engine.metrics.igd`.
+    """
+    directions = reference_directions(objectives, partitions)
+    front: np.ndarray = directions / np.linalg.norm(directions, axis=1, keepdims=True)
+    return front
 
 
 def onemax(bits: np.ndarray) -> Any:

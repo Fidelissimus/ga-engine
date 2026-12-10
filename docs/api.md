@@ -12,11 +12,12 @@ sections at the end, which name their module.
 - **Configuration**: [`GAConfig`](#class-gaconfig)
 - **Representations**: [`Representation`](#class-representation), [`RealRepresentation`](#class-realrepresentation), [`IntegerRepresentation`](#class-integerrepresentation), [`BinaryRepresentation`](#class-binaryrepresentation), [`PermutationRepresentation`](#class-permutationrepresentation)
 - **Results and data**: [`RunResult`](#class-runresult), [`Individual`](#class-individual), [`StopReason`](#enum-stopreason)
-- **Choices**: [`SelectionMethod`](#enum-selectionmethod), [`CrossoverMethod`](#enum-crossovermethod), [`MutationMethod`](#enum-mutationmethod), [`ReplacementMethod`](#enum-replacementmethod), [`EvaluationErrorPolicy`](#enum-evaluationerrorpolicy)
+- **Choices**: [`SelectionMethod`](#enum-selectionmethod), [`CrossoverMethod`](#enum-crossovermethod), [`MutationMethod`](#enum-mutationmethod), [`ReplacementMethod`](#enum-replacementmethod), [`MultiObjectiveAlgorithm`](#enum-multiobjectivealgorithm), [`EvaluationErrorPolicy`](#enum-evaluationerrorpolicy)
 - **Errors**: [`GAEngineError`](#exception-gaengineerror), [`ConfigurationError`](#exception-configurationerror), [`EvaluationError`](#exception-evaluationerror), [`CheckpointError`](#exception-checkpointerror)
 - **Utilities**: [`enable_console_logging`](#enable_console_logging)
-- **Test problems** (`ga_engine.benchmarks`): [`sphere`](#sphere), [`rastrigin`](#rastrigin), [`rosenbrock`](#rosenbrock), [`ackley`](#ackley), [`zdt1`](#zdt1), [`zdt1_pareto_front`](#zdt1_pareto_front), [`onemax`](#onemax), [`KnapsackProblem`](#class-knapsackproblem), [`TspProblem`](#class-tspproblem)
+- **Test problems** (`ga_engine.benchmarks`): [`sphere`](#sphere), [`rastrigin`](#rastrigin), [`rosenbrock`](#rosenbrock), [`ackley`](#ackley), [`zdt1`](#zdt1), [`zdt1_pareto_front`](#zdt1_pareto_front), [`dtlz2`](#dtlz2), [`dtlz2_pareto_front`](#dtlz2_pareto_front), [`onemax`](#onemax), [`KnapsackProblem`](#class-knapsackproblem), [`TspProblem`](#class-tspproblem)
 - **Quality metrics** (`ga_engine.metrics`): [`hypervolume`](#hypervolume), [`igd`](#igd), [`gd`](#gd), [`objective_matrix`](#objective_matrix)
+- **NSGA-III reference directions** (`ga_engine.nsga3`): [`reference_directions`](#reference_directions), [`direction_count`](#direction_count), [`default_partitions`](#default_partitions)
 
 ## Engines
 
@@ -56,6 +57,8 @@ GeneticAlgorithm(
     evaluation_error_policy: EvaluationErrorPolicy = EvaluationErrorPolicy.PENALIZE,
     vectorized: bool = False,
     eliminate_duplicates: bool = False,
+    multi_objective_algorithm: MultiObjectiveAlgorithm = MultiObjectiveAlgorithm.NSGA2,
+    reference_partitions: Optional[int] = None,
 ) -> None
 ```
 
@@ -102,6 +105,8 @@ The engine is not thread-safe.
 - `evaluation_error_policy`: ``PENALIZE`` (default) or ``RAISE`` when user code fails.
 - `vectorized`: Call ``fitness_function`` (and ``constraint_function``) once per batch with a ``(count, dimensions)`` matrix, one genome per row; they must return ``count`` values (``(count, objectives)`` in multi-objective mode). Much faster for NumPy-written objectives.
 - `eliminate_duplicates`: Keep exact copies out of the population. Random genomes (initial population, restarts) are redrawn and duplicate immigrants dropped; in multi-objective and ``STEADY_STATE`` runs a child equal to a population member or an earlier child is also mutated again (then replaced by a random genome). Generational single-objective children are left alone, because copies are how parents survive there. Equality is ``representation.genome_key``.
+- `multi_objective_algorithm`: ``NSGA2`` (default; crowding distance) or ``NSGA3`` (reference-direction niching, for four or more objectives). Requires ``multi_objective=True`` for ``NSGA3``.
+- `reference_partitions`: NSGA-III lattice divisions per objective axis; the number of reference directions is ``C(m + p - 1, p)``. ``None`` picks the largest ``p`` whose direction count does not exceed ``population_size``.
 
 **Attributes**
 
@@ -458,6 +463,8 @@ GAConfig(
     verbose: bool,
     vectorized: bool = False,
     eliminate_duplicates: bool = False,
+    multi_objective_algorithm: MultiObjectiveAlgorithm = MultiObjectiveAlgorithm.NSGA2,
+    reference_partitions: Optional[int] = None,
 ) -> None
 ```
 
@@ -490,6 +497,8 @@ Resolved settings of a `GeneticAlgorithm`.
 - `verbose`: Whether to attach console logging.
 - `vectorized`: Whether user functions receive a whole batch as a matrix.
 - `eliminate_duplicates`: Whether new genomes that duplicate one already in the population are varied again before evaluation.
+- `multi_objective_algorithm`: Survival scheme of multi-objective runs.
+- `reference_partitions`: NSGA-III reference-lattice divisions (``None`` = chosen from the population size once the objective count is known).
 
 ## Representations
 
@@ -1212,6 +1221,22 @@ Survivor-selection scheme for single-objective problems.
 | `GENERATIONAL` | `'generational'` |
 | `STEADY_STATE` | `'steady_state'` |
 
+### enum `MultiObjectiveAlgorithm`
+
+*Defined in `ga_engine.enums`.*
+
+Survival scheme of multi-objective runs.
+
+``NSGA2`` keeps the last admitted front's most isolated members by crowding
+distance; best for two or three objectives. ``NSGA3`` niches the last front
+on evenly spread reference directions, which keeps a well-spread front with
+four or more objectives.
+
+| Member | Value |
+| --- | --- |
+| `NSGA2` | `'nsga2'` |
+| `NSGA3` | `'nsga3'` |
+
 ### enum `EvaluationErrorPolicy`
 
 *Defined in `ga_engine.enums`.*
@@ -1369,6 +1394,38 @@ Sample the true ZDT1 Pareto front at ``points`` evenly spaced ``f1`` values.
 
 - A ``(points, 2)`` array, usable as the reference front of `igd`.
 
+### `dtlz2`
+
+```python
+dtlz2(x: np.ndarray, objectives: int = 3) -> Any
+```
+
+DTLZ2 scalable many-objective problem on ``[0, 1]^n`` (n >= objectives).
+
+The first ``objectives - 1`` genes place a solution on the front; the rest
+(ideally all 0.5) measure its distance from it. The true Pareto front is
+the part of the unit sphere ``sum(f_i^2) = 1`` with all ``f_i >= 0``. Use
+``functools.partial(dtlz2, objectives=5)`` for another objective count
+(``partial`` objects of module-level functions stay picklable).
+
+Returns a tuple of ``objectives`` values for one genome, a
+``(count, objectives)`` array for a matrix.
+
+### `dtlz2_pareto_front`
+
+```python
+dtlz2_pareto_front(objectives: int = 3, partitions: int = 12) -> np.ndarray
+```
+
+Evenly spread points of the true DTLZ2 front (the positive unit-sphere orthant).
+
+Das-Dennis directions with ``partitions`` divisions, scaled to unit length:
+91 points for 3 objectives and 12 partitions.
+
+**Returns**
+
+- A ``(points, objectives)`` array, usable as the reference front of `igd`.
+
 ### `onemax`
 
 ```python
@@ -1507,3 +1564,47 @@ Convert a front (array, individuals or a ``RunResult``) to an ``(n, m)`` float a
 **Raises**
 
 - `ConfigurationError`: If the result has no Pareto front, or the values do not form a two-dimensional numeric array.
+
+## NSGA-III reference directions
+
+Importable from `ga_engine.nsga3`. Used by `MultiObjectiveAlgorithm.NSGA3`; also handy for building evenly spread reference fronts.
+
+### `reference_directions`
+
+```python
+reference_directions(objectives: int, partitions: int) -> np.ndarray
+```
+
+Das-Dennis reference directions: a uniform lattice on the unit simplex.
+
+**Args**
+
+- `objectives`: Number of objectives ``m`` (>= 2).
+- `partitions`: Divisions ``p`` of each axis (>= 1).
+
+**Returns**
+
+- A ``(C(m + p - 1, p), m)`` array whose rows are non-negative and sum to 1, e.g. 91 directions for ``m = 3, p = 12``.
+
+**Raises**
+
+- `ValueError`: If ``objectives < 2`` or ``partitions < 1``.
+
+### `direction_count`
+
+```python
+direction_count(objectives: int, partitions: int) -> int
+```
+
+Number of Das-Dennis directions, ``C(m + p - 1, p)``.
+
+### `default_partitions`
+
+```python
+default_partitions(objectives: int, population_size: int) -> int
+```
+
+Largest number of partitions whose direction count fits the population.
+
+NSGA-III works best with about one reference direction per individual.
+At least one partition is used (``m`` directions, the axes).
