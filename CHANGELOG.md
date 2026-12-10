@@ -31,6 +31,12 @@ All notable changes are documented here. The format follows
   first Pareto front is smaller than that; the remainder comes from the next
   fronts in NSGA-II order. Previously fewer migrants were sent. Runs whose
   fronts were always large enough are unchanged.
+- Stricter argument validation, all raising `ConfigurationError`:
+  `max_generations` and `stagnation_generations` must be integers (a float
+  budget used to run an extra generation and `True` counted as 1);
+  `target_fitness` must be a real number other than NaN;
+  `migration_interval` and `migration_size` must be integers; numeric engine
+  settings such as `crossover_prob=None` no longer leak a `TypeError`.
 
 ## [1.0.0] - 2026-11-19
 

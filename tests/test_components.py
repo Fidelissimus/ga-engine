@@ -32,9 +32,26 @@ def mo(f1, f2):
 
 class StopCriteriaTests(unittest.TestCase):
     def test_validation(self):
-        for kwargs in ({"max_generations": -1}, {"max_generations": True}, {"stagnation_generations": 0}):
+        invalid = (
+            {"max_generations": -1},
+            {"max_generations": True},
+            {"max_generations": 2.5},
+            {"max_generations": "10"},
+            {"stagnation_generations": 0},
+            {"stagnation_generations": True},
+            {"stagnation_generations": 3.0},
+            {"target_fitness": float("nan")},
+            {"target_fitness": "0.1"},
+            {"target_fitness": True},
+        )
+        for kwargs in invalid:
             with self.subTest(kwargs), self.assertRaises(ConfigurationError):
                 StopCriteria(**kwargs)
+
+    def test_numpy_numbers_are_accepted(self):
+        criteria = StopCriteria(np.int64(5), np.int32(2), np.float64(0.5))
+        self.assertEqual(criteria.check(generation=5, stagnation_count=0, target_reached=False), "max_generations")
+        StopCriteria(target_fitness=-math.inf)  # an unreachable target is allowed
 
     def test_target_in_multi_objective_mode_is_rejected(self):
         with self.assertRaises(ConfigurationError):

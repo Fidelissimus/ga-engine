@@ -18,7 +18,7 @@ from .engine import GeneticAlgorithm
 from .errors import ConfigurationError
 from .models import Individual, RunResult
 from .multiobjective import assign_rank_and_crowding
-from .termination import StopCriteria, StopReason
+from .termination import StopCriteria, StopReason, is_integer
 
 #: Signature of the ``on_generation`` hook: return a truthy value to stop the run.
 IslandCallback = Callable[["IslandModel"], Optional[bool]]
@@ -65,10 +65,10 @@ class IslandModel:
                 raise ConfigurationError(
                     f"island {index} uses a different genome description than island 0"
                 )
-        if migration_interval < 1:
-            raise ConfigurationError("migration_interval must be >= 1")
+        if not is_integer(migration_interval) or migration_interval < 1:
+            raise ConfigurationError("migration_interval must be an integer >= 1")
         smallest = min(island.population_size for island in islands)
-        if not 1 <= migration_size <= smallest:
+        if not is_integer(migration_size) or not 1 <= migration_size <= smallest:
             raise ConfigurationError(
                 f"migration_size must be between 1 and the smallest island population ({smallest})"
             )

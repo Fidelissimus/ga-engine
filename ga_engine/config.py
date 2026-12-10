@@ -101,9 +101,19 @@ def _integer(name: str, value: Any, minimum: int, maximum: Optional[int] = None)
     return number
 
 
+def _number(name: str, value: Any) -> float:
+    """Convert a numeric setting to ``float``, rejecting ``bool`` and non-numbers."""
+    if isinstance(value, bool):
+        raise ConfigurationError(f"{name} must be a number, got a bool")
+    try:
+        return float(value)
+    except (TypeError, ValueError) as exc:
+        raise ConfigurationError(f"{name} must be a number, got {value!r}") from exc
+
+
 def _probability(name: str, value: Any) -> float:
     """Validate a probability in ``[0, 1]``."""
-    number = float(value)
+    number = _number(name, value)
     if not 0.0 <= number <= 1.0:
         raise ConfigurationError(f"{name} must be in [0, 1]")
     return number
@@ -111,7 +121,7 @@ def _probability(name: str, value: Any) -> float:
 
 def _non_negative(name: str, value: Any) -> float:
     """Validate a finite number ``>= 0``."""
-    number = float(value)
+    number = _number(name, value)
     if not math.isfinite(number) or number < 0.0:
         raise ConfigurationError(f"{name} must be a finite number >= 0")
     return number

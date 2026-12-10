@@ -36,6 +36,11 @@ class IslandValidationTests(unittest.TestCase):
             IslandModel([island(1), island(2)], migration_size=0)
         with self.assertRaises(ConfigurationError):
             IslandModel([island(1), island(2)], migration_size=25)
+        for kwargs in ({"migration_interval": 1.5}, {"migration_interval": True}, {"migration_size": 2.0}):
+            with self.subTest(kwargs), self.assertRaises(ConfigurationError):
+                IslandModel([island(1), island(2)], **kwargs)
+        model = IslandModel([island(1), island(2)], migration_interval=np.int64(3), migration_size=np.int64(1))
+        self.assertEqual((model.migration_interval, model.migration_size), (3, 1))
 
 
 class IslandRunTests(unittest.TestCase):

@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+import math
+import numbers
 from dataclasses import dataclass
 from enum import Enum
-from typing import Optional
+from typing import Any, Optional
 
 from .errors import ConfigurationError
+
+
+def is_integer(value: Any) -> bool:
+    """Whether ``value`` is an integer (Python or NumPy), excluding ``bool``."""
+    return isinstance(value, numbers.Integral) and not isinstance(value, bool)
 
 
 class StopReason(str, Enum):
@@ -38,10 +45,19 @@ class StopCriteria:
     target_fitness: Optional[float] = None
 
     def __post_init__(self) -> None:
-        if isinstance(self.max_generations, bool) or self.max_generations < 0:
-            raise ConfigurationError("max_generations must be >= 0")
-        if self.stagnation_generations is not None and self.stagnation_generations < 1:
-            raise ConfigurationError("stagnation_generations must be >= 1 or None")
+        if not is_integer(self.max_generations) or self.max_generations < 0:
+            raise ConfigurationError("max_generations must be an integer >= 0")
+        if self.stagnation_generations is not None and (
+            not is_integer(self.stagnation_generations) or self.stagnation_generations < 1
+        ):
+            raise ConfigurationError("stagnation_generations must be an integer >= 1 or None")
+        if self.target_fitness is not None:
+            if isinstance(self.target_fitness, bool) or not isinstance(
+                self.target_fitness, numbers.Real
+            ):
+                raise ConfigurationError("target_fitness must be a real number or None")
+            if math.isnan(self.target_fitness):
+                raise ConfigurationError("target_fitness must not be NaN")
 
     def require_single_objective(self, multi_objective: bool) -> None:
         """Reject a target fitness in multi-objective mode.
