@@ -28,6 +28,7 @@ there are no cycles (`snapshots` refers to the engine only for type checking).
  L3  evaluation  reproduction  progress  migration  snapshots  nsga3  plotting
  L2  config  fitness  multiobjective  statistics  checkpoint  metrics  export
      representations/{real, integer, binary, permutation}
+     (representations/mixed builds on real: L3)
  L1  models  selection  termination  adaptation  representations/base  benchmarks
  L0  enums  errors  aliases  logging_utils  simplex
 ```

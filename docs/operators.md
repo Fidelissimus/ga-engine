@@ -27,6 +27,11 @@ semantics. Operators are chosen with `crossover_method=` / `mutation_method=`
 
 An unsupported combination raises `ConfigurationError` when the engine is built.
 
+`MixedRepresentation` supports the Real column. Integer genes are rounded after
+every operator. A mutated integer gene moves at least one step. Categorical
+genes are inherited from either parent under `SBX` and `BLX_ALPHA`, and a
+mutation resets them to a different choice.
+
 ## Crossover
 
 | Method | Parameter (default) | Behaviour |

@@ -79,11 +79,43 @@ Rules for objective functions:
 | a vector of integers | `IntegerRepresentation(dimensions, bounds)` | inclusive integer bounds, shared or per gene |
 | a bit string / yes-no choices | `BinaryRepresentation(dimensions)` | |
 | an ordering (tour, schedule) | `PermutationRepresentation(dimensions)` | permutation of `0 .. n-1` |
+| a mix of reals, integers and categories | `MixedRepresentation(genes)` | one `RealGene`, `IntegerGene` or `CategoricalGene` per gene; see below |
 | something else | subclass `Representation` | [section 15](#15-writing-your-own-representation) |
 
-Genomes are homogeneous: all real, all integer, and so on. To mix kinds, encode
-the integer parameters as reals and round them inside your objective, or write
-a custom representation.
+**Mixed genomes** suit hyperparameters and designs. Name the genes with a dict
+and `decode` returns the values by name. Integer genes stay whole and every
+value is equally likely, including the ends. Categorical genes are copied from
+a parent (never averaged) and mutated to a different choice. The operators are
+those of `RealRepresentation`:
+
+```python
+from ga_engine import CategoricalGene, GeneticAlgorithm, IntegerGene, MixedRepresentation, RealGene
+
+space = MixedRepresentation({
+    "log_rate": RealGene(-4.0, -1.0),
+    "layers": IntegerGene(1, 8),
+    "activation": CategoricalGene(["relu", "tanh", "gelu"]),
+})
+
+
+def validation_loss(genes):                     # a stand-in for training a model
+    settings = space.decode(genes)
+    penalty = 0.0 if settings["activation"] == "gelu" else 1.0
+    return (settings["log_rate"] + 2.5) ** 2 + (settings["layers"] - 3) ** 2 + penalty
+
+
+result = GeneticAlgorithm(30, space, validation_loss, rng_seed=1).run(max_generations=60)
+best = space.decode(result.best_individual.genes)
+print(best["layers"], best["activation"], round(best["log_rate"], 2))
+print(space.encode({"log_rate": -2.0, "layers": 4, "activation": "tanh"}))
+```
+
+```output
+3 gelu -2.5
+[-2.  4.  1.]
+```
+
+Use `encode` to turn known settings into `initial_genomes` for a warm start.
 
 **Per-gene bounds** let each parameter have its own range:
 

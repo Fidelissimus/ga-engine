@@ -42,6 +42,11 @@ All notable changes are documented here. The format follows
   `individuals_to_csv` (genes, objectives and bookkeeping of a population or
   Pareto front) and `read_stats_csv`. Standard library only; floats round-trip
   exactly.
+- `MixedRepresentation` with `RealGene`, `IntegerGene` and `CategoricalGene`:
+  real, integer and categorical genes in one genome, with `decode` / `encode`
+  between genomes and user values (a dict when the genes are named). Integer
+  values are equally likely including the ends, a mutated integer gene always
+  moves, and categorical genes are inherited or reset, never averaged.
 - `ga_engine.plotting` with an optional `plot` extra (matplotlib):
   `plot_convergence` (best and mean fitness per generation) and
   `plot_pareto_front` (2-D / 3-D scatter or parallel coordinates for four or

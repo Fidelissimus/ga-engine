@@ -13,7 +13,9 @@ Public API (everything below is importable from the package root):
 
 * engines: :class:`GeneticAlgorithm`, :class:`IslandModel`
 * genomes: :class:`RealRepresentation`, :class:`IntegerRepresentation`,
-  :class:`BinaryRepresentation`, :class:`PermutationRepresentation`, base class :class:`Representation`
+  :class:`BinaryRepresentation`, :class:`PermutationRepresentation`,
+  :class:`MixedRepresentation` (with :class:`RealGene`, :class:`IntegerGene`,
+  :class:`CategoricalGene`), base class :class:`Representation`
 * data: :class:`Individual`, :class:`RunResult`, :class:`StopReason`, :class:`GAConfig`
 * choices: :class:`SelectionMethod`, :class:`CrossoverMethod`,
   :class:`MutationMethod`, :class:`ReplacementMethod`,
@@ -45,8 +47,12 @@ from .models import Individual, RunResult
 from .termination import StopReason
 from .representations import (
     BinaryRepresentation,
+    CategoricalGene,
+    IntegerGene,
     IntegerRepresentation,
+    MixedRepresentation,
     PermutationRepresentation,
+    RealGene,
     RealRepresentation,
     Representation,
 )
@@ -61,6 +67,10 @@ __all__ = [
     "BinaryRepresentation",
     "IntegerRepresentation",
     "PermutationRepresentation",
+    "MixedRepresentation",
+    "RealGene",
+    "IntegerGene",
+    "CategoricalGene",
     "Individual",
     "RunResult",
     "StopReason",

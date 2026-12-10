@@ -36,7 +36,8 @@ Install from the repository root: `pip install -e .`
 from ga_engine import (
     GeneticAlgorithm, IslandModel, GAConfig,
     RealRepresentation, IntegerRepresentation, BinaryRepresentation,
-    PermutationRepresentation, Representation,
+    PermutationRepresentation, MixedRepresentation, RealGene, IntegerGene, CategoricalGene,
+    Representation,
     Individual, RunResult, StopReason,
     SelectionMethod, CrossoverMethod, MutationMethod, ReplacementMethod,
     EvaluationErrorPolicy,
@@ -513,6 +514,7 @@ the sequential model.
 | `IntegerRepresentation` | `(dimensions, bounds=(0, 1))`; inclusive integer bounds, shared or per gene | `UNIFORM` / `RANDOM_RESET` |
 | `BinaryRepresentation` | `(dimensions)` | `SINGLE_POINT` / `BIT_FLIP` |
 | `PermutationRepresentation` | `(dimensions)`; permutation of `0 .. n-1` | `ORDER` / `SWAP` |
+| `MixedRepresentation` | `(genes)`: list or `{name: spec}` of `RealGene(low, high)`, `IntegerGene(low, high)`, `CategoricalGene(choices)`; `rep.decode(genes)` -> values (dict if named), `rep.encode(values)` -> genome | `SBX` / `GAUSSIAN` (same operators as real) |
 
 Which operators exist for which genome (anything else raises `ConfigurationError`
 at construction):

@@ -10,7 +10,7 @@ sections at the end, which name their module.
 
 - **Engines**: [`GeneticAlgorithm`](#class-geneticalgorithm), [`IslandModel`](#class-islandmodel)
 - **Configuration**: [`GAConfig`](#class-gaconfig)
-- **Representations**: [`Representation`](#class-representation), [`RealRepresentation`](#class-realrepresentation), [`IntegerRepresentation`](#class-integerrepresentation), [`BinaryRepresentation`](#class-binaryrepresentation), [`PermutationRepresentation`](#class-permutationrepresentation)
+- **Representations**: [`Representation`](#class-representation), [`RealRepresentation`](#class-realrepresentation), [`IntegerRepresentation`](#class-integerrepresentation), [`BinaryRepresentation`](#class-binaryrepresentation), [`PermutationRepresentation`](#class-permutationrepresentation), [`MixedRepresentation`](#class-mixedrepresentation), [`RealGene`](#class-realgene), [`IntegerGene`](#class-integergene), [`CategoricalGene`](#class-categoricalgene)
 - **Results and data**: [`RunResult`](#class-runresult), [`Individual`](#class-individual), [`StopReason`](#enum-stopreason)
 - **Choices**: [`SelectionMethod`](#enum-selectionmethod), [`CrossoverMethod`](#enum-crossovermethod), [`MutationMethod`](#enum-mutationmethod), [`ReplacementMethod`](#enum-replacementmethod), [`MultiObjectiveAlgorithm`](#enum-multiobjectivealgorithm), [`EvaluationErrorPolicy`](#enum-evaluationerrorpolicy)
 - **Errors**: [`GAEngineError`](#exception-gaengineerror), [`ConfigurationError`](#exception-configurationerror), [`EvaluationError`](#exception-evaluationerror), [`CheckpointError`](#exception-checkpointerror)
@@ -1069,6 +1069,163 @@ validate(individual: np.ndarray) -> bool
 Return whether the genome is an integer permutation of ``0..n-1``.
 
 Integer-valued floats are rejected here; `repair` normalises them.
+
+### class `MixedRepresentation`
+
+*Defined in `ga_engine.representations.mixed`.*
+
+```python
+MixedRepresentation(genes: Union[Sequence[GeneSpec], Mapping[str, GeneSpec]]) -> None
+```
+
+A genome of real, integer and categorical genes.
+
+**Args**
+
+- `genes`: A sequence of gene specs, or a mapping ``name -> spec`` (then `decode` returns a dict in that order).
+
+Example:
+
+```python
+MixedRepresentation({
+    "learning_rate": RealGene(1e-4, 1e-1),
+    "layers": IntegerGene(1, 8),
+    "activation": CategoricalGene(["relu", "tanh", "gelu"]),
+})
+```
+
+Crossover and mutation methods are those of `RealRepresentation`
+(SBX by default, Gaussian mutation by default), adapted per gene kind as
+described in the module documentation.
+
+**Attributes**
+
+- `specs`: The gene specs, in genome order.
+- `names`: Gene names, or ``None`` for an unnamed sequence.
+
+**Raises**
+
+- `ConfigurationError`: If there are no genes or a spec is invalid.
+
+#### `MixedRepresentation.decode`
+
+```python
+decode(genes: np.ndarray) -> Union[List[Any], Dict[str, Any]]
+```
+
+Convert a genome to the user's values: floats, ints and choices.
+
+**Returns**
+
+- A dict keyed by gene name when the genes are named, else a list.
+
+#### `MixedRepresentation.encode`
+
+```python
+encode(values: Union[Sequence[Any], Mapping[str, Any]]) -> np.ndarray
+```
+
+Convert user values (as `decode` returns them) to a genome.
+
+**Raises**
+
+- `ConfigurationError`: If a value is missing, out of range or not one of the gene's choices.
+
+#### `MixedRepresentation.describe`
+
+```python
+describe() -> Dict[str, Any]
+```
+
+Describe every gene, so checkpoints detect a changed genome layout.
+
+``bounds`` holds one ``[name, kind, ...]`` entry per gene (name ``None``
+for unnamed genes); checkpoints compare it exactly.
+
+#### `MixedRepresentation.random_individual`
+
+```python
+random_individual(rng: np.random.Generator) -> np.ndarray
+```
+
+Draw every gene uniformly (discrete genes: every value equally likely).
+
+#### `MixedRepresentation.repair`
+
+```python
+repair(individual: np.ndarray) -> np.ndarray
+```
+
+Clip into range and round discrete genes (NaN becomes the midpoint).
+
+#### `MixedRepresentation.validate`
+
+```python
+validate(individual: np.ndarray) -> bool
+```
+
+Whether every gene is in range and every discrete gene whole.
+
+#### `MixedRepresentation.crossover`
+
+```python
+crossover(
+    parent1: np.ndarray,
+    parent2: np.ndarray,
+    method: CrossoverMethod,
+    rng: np.random.Generator,
+    **kwargs: Any,
+) -> Tuple[np.ndarray, np.ndarray]
+```
+
+Recombine as `RealRepresentation`; categorical genes are never blended.
+
+#### `MixedRepresentation.mutate`
+
+```python
+mutate(
+    individual: np.ndarray,
+    method: MutationMethod,
+    rng: np.random.Generator,
+    **kwargs: Any,
+) -> np.ndarray
+```
+
+Mutate as `RealRepresentation`, then fix up the discrete genes.
+
+An integer gene the operator moved, but not far enough to change its
+rounded value, takes one step in the direction of the move. A
+categorical gene the operator touched is reset to a different choice.
+
+### class `RealGene`
+
+*Defined in `ga_engine.representations.mixed`.*
+
+```python
+RealGene(low: float, high: float) -> None
+```
+
+A continuous gene in ``[low, high]`` (finite, ``low < high``).
+
+### class `IntegerGene`
+
+*Defined in `ga_engine.representations.mixed`.*
+
+```python
+IntegerGene(low: int, high: int) -> None
+```
+
+A whole-number gene in ``[low, high]`` (both included, ``low <= high``).
+
+### class `CategoricalGene`
+
+*Defined in `ga_engine.representations.mixed`.*
+
+```python
+CategoricalGene(choices: Sequence[Any]) -> None
+```
+
+One of ``choices`` (at least one; any values, compared by position).
 
 ## Results and data
 

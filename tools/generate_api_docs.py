@@ -30,7 +30,10 @@ GROUPS: Sequence[Tuple[str, Sequence[str]]] = (
     ("Configuration", ("GAConfig",)),
     (
         "Representations",
-        ("Representation", "RealRepresentation", "IntegerRepresentation", "BinaryRepresentation", "PermutationRepresentation"),
+        (
+            "Representation", "RealRepresentation", "IntegerRepresentation", "BinaryRepresentation",
+            "PermutationRepresentation", "MixedRepresentation", "RealGene", "IntegerGene", "CategoricalGene",
+        ),
     ),
     ("Results and data", ("RunResult", "Individual", "StopReason")),
     (

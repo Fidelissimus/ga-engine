@@ -144,7 +144,7 @@ Run any of them from the project root, for example
 
 | Area | What you get |
 | --- | --- |
-| Genomes | `RealRepresentation` (shared or per-gene bounds), `IntegerRepresentation`, `BinaryRepresentation`, `PermutationRepresentation`, plus a small abstract class for your own |
+| Genomes | `RealRepresentation` (shared or per-gene bounds), `IntegerRepresentation`, `BinaryRepresentation`, `PermutationRepresentation`, `MixedRepresentation` (real, integer and categorical genes in one genome), plus a small abstract class for your own |
 | Selection | Tournament, roulette, rank, stochastic universal sampling |
 | Crossover | SBX, BLX-α, uniform, single-point, two-point, order (OX), PMX |
 | Mutation | Gaussian, polynomial, bit-flip, swap, scramble, inversion, random reset, creep |
