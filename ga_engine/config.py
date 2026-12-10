@@ -63,6 +63,7 @@ class GAConfig:
         stagnation_tolerance: Minimum improvement that resets stagnation.
         evaluation_error_policy: Handling of failing user functions.
         verbose: Whether to attach console logging.
+        vectorized: Whether user functions receive a whole batch as a matrix.
     """
 
     population_size: int
@@ -88,6 +89,7 @@ class GAConfig:
     stagnation_tolerance: float
     evaluation_error_policy: EvaluationErrorPolicy
     verbose: bool
+    vectorized: bool = False
 
 
 def _integer(name: str, value: Any, minimum: int, maximum: Optional[int] = None) -> int:
@@ -164,6 +166,7 @@ def build_config(
     adaptation_window: Any,
     stagnation_tolerance: Any,
     evaluation_error_policy: EvaluationErrorPolicy,
+    vectorized: bool = False,
 ) -> GAConfig:
     """Validate raw arguments and build a :class:`GAConfig`.
 
@@ -246,4 +249,5 @@ def build_config(
         stagnation_tolerance=_non_negative("stagnation_tolerance", stagnation_tolerance),
         evaluation_error_policy=evaluation_error_policy,
         verbose=bool(verbose),
+        vectorized=bool(vectorized),
     )

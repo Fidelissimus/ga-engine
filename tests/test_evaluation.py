@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 
 from ga_engine import EvaluationError, EvaluationErrorPolicy
-from ga_engine.benchmarks import sphere
+from ga_engine.benchmarks import sphere, zdt1
 from ga_engine.evaluation import Evaluator
 
 from . import helpers
@@ -95,6 +95,84 @@ class MultiObjectiveEvaluatorTests(unittest.TestCase):
         evaluator = Evaluator(sphere, multi_objective=True)
         with self.assertRaises(EvaluationError):
             evaluator.evaluate(batch(2))
+
+
+class VectorisedEvaluatorTests(unittest.TestCase):
+    def test_matches_per_genome_evaluation(self):
+        genes = batch(7)
+        expected = Evaluator(sphere, helpers.violation_of_first_gene).evaluate(genes)
+        evaluator = Evaluator(helpers.rowwise_sphere, helpers.rowwise_first_gene, vectorized=True)
+        self.assertEqual(evaluator.evaluate(genes), expected)
+        self.assertEqual((evaluator.evaluations, evaluator.failures), (7, 0))
+
+    def test_function_is_called_once_per_batch(self):
+        calls = []
+
+        def counting(matrix):
+            calls.append(matrix.shape)
+            return np.zeros(len(matrix))
+
+        Evaluator(counting, vectorized=True).evaluate(batch(5, dims=4))
+        self.assertEqual(calls, [(5, 4)])
+
+    def test_two_column_constraints_are_summed_per_row(self):
+        def two_constraints(matrix):
+            return np.column_stack((matrix[:, 0], matrix[:, 1]))
+
+        genes = [np.array([1.0, 2.0]), np.array([-1.0, 0.5])]
+        _, violations = Evaluator(sphere, two_constraints, vectorized=True).evaluate(genes)
+        self.assertEqual(violations, [3.0, 0.5])
+
+    def test_wrong_shapes_fail_the_whole_batch(self):
+        cases = {
+            "fitness": Evaluator(helpers.one_row_too_many, vectorized=True),
+            "constraint": Evaluator(sphere, lambda m: 0.0, vectorized=True),
+            "scalar fitness": Evaluator(lambda m: 1.0, vectorized=True),
+        }
+        for name, evaluator in cases.items():
+            with self.subTest(name), self.assertLogs("ga_engine.evaluation", level="WARNING") as logs:
+                fitnesses, violations = evaluator.evaluate(batch(3))
+            self.assertEqual(fitnesses, [math.inf] * 3)
+            self.assertEqual(violations, [math.inf] * 3)
+            self.assertEqual(evaluator.failures, 3)
+            self.assertIn("3 of 3", logs.output[0])
+
+    def test_exception_fails_every_genome_and_respects_raise_policy(self):
+        with self.assertLogs("ga_engine.evaluation", level="WARNING") as logs:
+            fitnesses, _ = Evaluator(helpers.vectorised_failure, vectorized=True).evaluate(batch(2))
+        self.assertEqual(fitnesses, [math.inf, math.inf])
+        self.assertIn("ValueError: batch exploded", logs.output[0])
+        strict = Evaluator(
+            helpers.vectorised_failure, vectorized=True, error_policy=EvaluationErrorPolicy.RAISE
+        )
+        with self.assertRaises(EvaluationError):
+            strict.evaluate(batch(2))
+
+    def test_multi_objective_rows(self):
+        genes = batch(4, dims=5, seed=2)
+        genes = [np.abs(g) for g in genes]  # zdt1 lives on [0, 1]
+        evaluator = Evaluator(zdt1, multi_objective=True, vectorized=True)
+        fitnesses, _ = evaluator.evaluate(genes)
+        self.assertEqual(evaluator.objective_count, 2)
+        for got, genome in zip(fitnesses, genes):
+            np.testing.assert_allclose(got, zdt1(genome))
+
+    def test_non_finite_values_follow_the_usual_rules(self):
+        evaluator = Evaluator(lambda m: np.array([np.nan, -np.inf, 1.0]), vectorized=True)
+        with self.assertLogs("ga_engine.evaluation", level="WARNING"):
+            fitnesses, _ = evaluator.evaluate(batch(3))
+        self.assertEqual(fitnesses, [math.inf, math.inf, 1.0])
+        self.assertEqual(evaluator.failures, 1)  # only -inf is a failure
+
+    def test_parallel_chunks_match_serial(self):
+        genes = batch(11)
+        serial = Evaluator(helpers.rowwise_sphere, helpers.rowwise_first_gene, vectorized=True).evaluate(genes)
+        parallel = Evaluator(helpers.rowwise_sphere, helpers.rowwise_first_gene, vectorized=True, n_workers=3)
+        try:
+            self.assertEqual(parallel.evaluate(genes), serial)
+            self.assertEqual(parallel.evaluate(genes[:2]), (serial[0][:2], serial[1][:2]))  # fewer rows than workers
+        finally:
+            parallel.close()
 
 
 class ParallelEvaluatorTests(unittest.TestCase):

@@ -425,6 +425,45 @@ Results are identical to serial evaluation. A speed-up appears only when one
 evaluation costs far more than starting processes and sending genomes;
 `n_workers=-1` uses all CPUs.
 
+**Vectorised objectives.** If your objective is NumPy arithmetic, let it score
+the whole batch at once: with `vectorized=True` it receives a
+`(count, dimensions)` matrix (one genome per row) and returns `count` values, or
+a `(count, objectives)` array in multi-objective mode. That removes one Python
+call per genome. The constraint function, if any, follows the same rule
+(`(count,)`, or `(count, k)` for several constraints). The built-in continuous
+problems, `onemax` and `KnapsackProblem` accept both forms.
+
+```python
+import numpy as np
+
+from ga_engine import GeneticAlgorithm, RealRepresentation
+
+
+def batch_cost(matrix: np.ndarray) -> np.ndarray:      # (count, 8) -> (count,)
+    return np.sum((matrix - 0.5) ** 2, axis=1)
+
+
+def batch_limit(matrix: np.ndarray) -> np.ndarray:     # sum of genes must stay <= 6
+    return matrix.sum(axis=1) - 6.0
+
+
+ga = GeneticAlgorithm(
+    40, RealRepresentation(8, (-2.0, 2.0)), batch_cost,
+    constraint_function=batch_limit, constraint_penalty=100.0,
+    vectorized=True, rng_seed=1,
+)
+result = ga.run(max_generations=80)
+print(result.best_individual.is_feasible, result.best_fitness < 0.1)
+```
+
+```output
+True True
+```
+
+A wrong result shape or an exception fails the whole batch under the
+configured `evaluation_error_policy`. Vectorised evaluation combines with
+`n_workers`: the matrix is then split into one chunk per worker.
+
 ## 11. Island model
 
 Several populations evolve separately and periodically exchange their best

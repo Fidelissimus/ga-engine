@@ -438,6 +438,7 @@ the code by the test suite.
 | `adaptation_window` | `10` | Mutation trials needed before an adaptation step |
 | `stagnation_tolerance` | `0.0` | Improvements smaller than this do not reset stagnation (single-objective) |
 | `evaluation_error_policy` | `EvaluationErrorPolicy.PENALIZE` | `PENALIZE` (failed evaluations get infinite fitness, are counted and logged) or `RAISE` |
+| `vectorized` | `False` | `True` = the objective receives a `(count, dimensions)` matrix and returns `count` values (or `(count, objectives)`); same for constraints. Use for NumPy-written objectives |
 
 <!-- params:end -->
 
@@ -561,6 +562,7 @@ library logs to the `"ga_engine"` logger and never configures logging itself.
 | Integer genes converge slowly | Raise `mutation_prob` (0.3-0.8); `MutationMethod.CREEP` for ordinal values, `RANDOM_RESET` for categorical. On a small integer test, the optimum was found for 15 of 30 seeds at 0.1 and 28 of 30 at 0.5 |
 | Noisy results near the optimum | `adaptive_mutation=True`, smaller `mutation_sigma`, larger SBX `eta` |
 | Objective is slow | `n_workers` (module-level function + `__main__` guard), `target_fitness`, `stagnation_generations` |
+| Objective is NumPy arithmetic | `vectorized=True` with an objective that takes the whole `(count, dimensions)` matrix and returns one value per row |
 | Need the trade-off between goals | `multi_objective=True` |
 | Several local optima | `IslandModel` with differently configured islands |
 | You know good starting points | `initialize_population(initial_genomes=[...])` then `run(resume=True)` |

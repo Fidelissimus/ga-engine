@@ -14,7 +14,8 @@ All objectives are minimised. Non-finite handling:
 from __future__ import annotations
 
 import math
-from typing import Any, Tuple
+from dataclasses import dataclass
+from typing import Any, List, Optional, Tuple
 
 import numpy as np
 
@@ -92,6 +93,115 @@ def normalize_violation(raw: Any) -> float:
             return math.inf
         total += max(0.0, number)
     return total
+
+
+@dataclass
+class BatchEvaluation:
+    """Normalised results of one vectorised call, aligned with its genomes.
+
+    Attributes:
+        fitnesses: Normalised fitness per genome (meaningless where ``errors``
+            holds a message).
+        violations: Total constraint violation per genome.
+        errors: ``None`` for a usable result, else the failure message.
+        objective_count: Columns of a usable multi-objective result, else ``None``.
+    """
+
+    fitnesses: List[Fitness]
+    violations: List[float]
+    errors: List[Optional[str]]
+    objective_count: Optional[int] = None
+
+    @classmethod
+    def failed(cls, count: int, message: str) -> "BatchEvaluation":
+        """A batch in which every genome failed with ``message``."""
+        return cls([math.inf] * count, [math.inf] * count, [message] * count, None)
+
+
+_NEGATIVE_INFINITY_ERROR = "invalid result (ValueError: objective value is -inf)"
+
+
+def normalize_batch(
+    raw_values: Any,
+    raw_violations: Any,
+    count: int,
+    *,
+    multi_objective: bool,
+    has_constraint: bool,
+) -> BatchEvaluation:
+    """Validate and normalise the output of vectorised user functions.
+
+    Applies the same rules as :func:`normalize_fitness` and
+    :func:`normalize_violation`, on whole arrays: ``NaN`` objectives become
+    ``+inf``, a row containing ``-inf`` is a failure, and violations are the sum
+    of the positive parts (``NaN`` anywhere in a row means ``+inf``).
+
+    Args:
+        raw_values: Objective output: ``count`` values (single-objective, also
+            ``(count, 1)``) or a ``(count, m)`` array with ``m >= 2``.
+        raw_violations: Constraint output: ``count`` values or ``(count, k)``.
+            Ignored when ``has_constraint`` is false.
+        count: Number of genomes in the batch.
+        multi_objective: Expected objective mode.
+        has_constraint: Whether a constraint function produced ``raw_violations``.
+
+    Returns:
+        The per-genome results. A result of the wrong shape or type fails the
+        whole batch with an explanatory message.
+    """
+    try:
+        values = np.asarray(raw_values, dtype=float)
+    except (TypeError, ValueError, OverflowError) as exc:
+        return BatchEvaluation.failed(count, f"invalid result ({type(exc).__name__}: {exc})")
+    if multi_objective:
+        if values.ndim != 2 or len(values) != count or values.shape[1] < 2:
+            return BatchEvaluation.failed(
+                count,
+                f"vectorised fitness_function returned shape {values.shape} for {count} "
+                f"genomes; expected ({count}, objectives) with at least two objectives",
+            )
+    else:
+        if values.ndim == 2 and values.shape[1] == 1:
+            values = values[:, 0]
+        if values.ndim != 1 or len(values) != count:
+            return BatchEvaluation.failed(
+                count,
+                f"vectorised fitness_function returned shape {values.shape} for {count} "
+                f"genomes; expected ({count},)",
+            )
+
+    totals = np.zeros(count)
+    if has_constraint:
+        try:
+            violations = np.asarray(raw_violations, dtype=float)
+        except (TypeError, ValueError, OverflowError) as exc:
+            return BatchEvaluation.failed(
+                count, f"invalid constraint result ({type(exc).__name__}: {exc})"
+            )
+        if violations.ndim == 1 and len(violations) == count:
+            violations = violations[:, None]
+        if violations.ndim != 2 or len(violations) != count:
+            return BatchEvaluation.failed(
+                count,
+                f"vectorised constraint_function returned shape {violations.shape} for "
+                f"{count} genomes; expected ({count},) or ({count}, constraints)",
+            )
+        unknown = np.isnan(violations).any(axis=1)
+        totals = np.where(unknown, math.inf, np.sum(np.maximum(violations, 0.0), axis=1))
+
+    cleaned = np.where(np.isnan(values), math.inf, values)
+    negative_infinity = cleaned == -math.inf
+    if multi_objective:
+        negative_infinity = negative_infinity.any(axis=1)
+    errors = [_NEGATIVE_INFINITY_ERROR if bad else None for bad in negative_infinity.tolist()]
+    rows = cleaned.tolist()
+    fitnesses: List[Fitness] = [tuple(row) for row in rows] if multi_objective else rows
+    return BatchEvaluation(
+        fitnesses,
+        [float(v) for v in totals.tolist()],
+        errors,
+        values.shape[1] if multi_objective else None,
+    )
 
 
 def penalized_fitness(fitness: float, violation: float, penalty: float) -> float:

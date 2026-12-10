@@ -153,7 +153,7 @@ Run any of them from the project root, for example
 | Survival | Generational with elitism, or genuinely steady-state |
 | Adaptation | 1/5-success-rule mutation adaptation, restart-on-stagnation, stagnation tolerance |
 | Control | Stop on budget / target / stagnation / callback; warm start from known solutions; resume |
-| Scaling | Process-parallel evaluation (`spawn`, works on Windows), ring-topology island model |
+| Scaling | Vectorised (whole-batch) evaluation, process-parallel evaluation (`spawn`, works on Windows), ring-topology island model |
 | Reliability | Atomic strict-JSON or NPZ checkpoints, exact resume, typed errors, explicit failure policy for user code |
 
 ## Documentation

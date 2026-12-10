@@ -3,34 +3,71 @@
 Everything here is defined at module level, so the callables are picklable and
 work with ``n_workers > 1`` on every platform (including Windows ``spawn``).
 All problems are posed as *minimisation*.
+
+The continuous functions, ``onemax`` and ``KnapsackProblem`` also accept a
+``(count, dimensions)`` matrix and then return one value (or row of objectives)
+per genome, so they can be used with ``GeneticAlgorithm(..., vectorized=True)``.
+``TspProblem`` takes one tour at a time.
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Tuple
+from typing import Any, Tuple
 
 import numpy as np
 
 
-def sphere(x: np.ndarray) -> float:
-    """Sphere function; minimum 0 at the origin."""
+def _is_batch(x: np.ndarray) -> bool:
+    """Whether ``x`` is a ``(count, dimensions)`` matrix rather than one genome."""
+    return np.ndim(x) == 2
+
+
+def sphere(x: np.ndarray) -> Any:
+    """Sphere function; minimum 0 at the origin.
+
+    Returns a float for one genome, an array of ``count`` values for a matrix.
+    """
+    if _is_batch(x):
+        return np.sum(np.square(x), axis=1)
     return float(np.sum(np.square(x)))
 
 
-def rastrigin(x: np.ndarray) -> float:
-    """Rastrigin function (highly multimodal); minimum 0 at the origin, usually in [-5.12, 5.12]."""
+def rastrigin(x: np.ndarray) -> Any:
+    """Rastrigin function (highly multimodal); minimum 0 at the origin, usually in [-5.12, 5.12].
+
+    Returns a float for one genome, an array of ``count`` values for a matrix.
+    """
+    if _is_batch(x):
+        return 10.0 * x.shape[1] + np.sum(np.square(x) - 10.0 * np.cos(2.0 * math.pi * x), axis=1)
     return float(10.0 * len(x) + np.sum(np.square(x) - 10.0 * np.cos(2.0 * math.pi * x)))
 
 
-def rosenbrock(x: np.ndarray) -> float:
-    """Rosenbrock valley; minimum 0 at (1, ..., 1). Needs at least two dimensions."""
+def rosenbrock(x: np.ndarray) -> Any:
+    """Rosenbrock valley; minimum 0 at (1, ..., 1). Needs at least two dimensions.
+
+    Returns a float for one genome, an array of ``count`` values for a matrix.
+    """
+    if _is_batch(x):
+        head, tail = x[:, :-1], x[:, 1:]
+        return np.sum(100.0 * np.square(tail - np.square(head)) + np.square(1.0 - head), axis=1)
     return float(np.sum(100.0 * np.square(x[1:] - np.square(x[:-1])) + np.square(1.0 - x[:-1])))
 
 
-def ackley(x: np.ndarray) -> float:
-    """Ackley function; minimum 0 at the origin."""
+def ackley(x: np.ndarray) -> Any:
+    """Ackley function; minimum 0 at the origin.
+
+    Returns a float for one genome, an array of ``count`` values for a matrix.
+    """
+    if _is_batch(x):
+        n = x.shape[1]
+        return (
+            -20.0 * np.exp(-0.2 * np.sqrt(np.sum(np.square(x), axis=1) / n))
+            - np.exp(np.sum(np.cos(2.0 * math.pi * x), axis=1) / n)
+            + 20.0
+            + math.e
+        )
     n = len(x)
     return float(
         -20.0 * math.exp(-0.2 * math.sqrt(np.sum(np.square(x)) / n))
@@ -40,14 +77,21 @@ def ackley(x: np.ndarray) -> float:
     )
 
 
-def zdt1(x: np.ndarray) -> Tuple[float, float]:
+def zdt1(x: np.ndarray) -> Any:
     """ZDT1 two-objective problem on ``[0, 1]^n`` (n >= 2).
 
     The true Pareto front is ``f2 = 1 - sqrt(f1)`` for ``f1`` in ``[0, 1]``.
+
+    Returns a ``(f1, f2)`` tuple for one genome, a ``(count, 2)`` array for a matrix.
     """
+    if _is_batch(x):
+        first = x[:, 0]
+        g_rows = 1.0 + 9.0 * np.mean(x[:, 1:], axis=1)
+        return np.column_stack((first, g_rows * (1.0 - np.sqrt(first / g_rows))))
     f1 = float(x[0])
     g = 1.0 + 9.0 * float(np.mean(x[1:]))
-    return f1, g * (1.0 - math.sqrt(f1 / g))
+    result: Tuple[float, float] = (f1, g * (1.0 - math.sqrt(f1 / g)))
+    return result
 
 
 def zdt1_pareto_front(points: int = 100) -> np.ndarray:
@@ -61,8 +105,13 @@ def zdt1_pareto_front(points: int = 100) -> np.ndarray:
     return np.column_stack((f1, 1.0 - np.sqrt(f1)))
 
 
-def onemax(bits: np.ndarray) -> float:
-    """Number of zero bits; minimum 0 for the all-ones string."""
+def onemax(bits: np.ndarray) -> Any:
+    """Number of zero bits; minimum 0 for the all-ones string.
+
+    Returns a float for one genome, an array of ``count`` values for a matrix.
+    """
+    if _is_batch(bits):
+        return (bits.shape[1] - np.sum(bits, axis=1)).astype(float)
     return float(len(bits) - int(np.sum(bits)))
 
 
@@ -86,12 +135,16 @@ class KnapsackProblem:
         values = rng.integers(10, 100, n_items).astype(float)
         return cls(values, weights, float(capacity_ratio * weights.sum()))
 
-    def objective(self, bits: np.ndarray) -> float:
-        """Negative total value of the selected items."""
+    def objective(self, bits: np.ndarray) -> Any:
+        """Negative total value of the selected items (one value per row for a matrix)."""
+        if _is_batch(bits):
+            return -(bits @ self.values)
         return -float(np.dot(self.values, bits))
 
-    def constraint(self, bits: np.ndarray) -> float:
-        """Overweight of the selection (0 if it fits)."""
+    def constraint(self, bits: np.ndarray) -> Any:
+        """Overweight of the selection, 0 if it fits (one value per row for a matrix)."""
+        if _is_batch(bits):
+            return np.maximum(0.0, bits @ self.weights - self.capacity)
         return max(0.0, float(np.dot(self.weights, bits)) - self.capacity)
 
 

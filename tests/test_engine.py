@@ -138,6 +138,53 @@ class ConfigurationTests(unittest.TestCase):
         self.assertIn("mutation_prob", seen["mutation"])
 
 
+class VectorisedEngineTests(unittest.TestCase):
+    def test_vectorised_run_equals_per_genome_run(self):
+        expected = real_ga(constraint_function=helpers.violation_of_first_gene).run(max_generations=15)
+        got = real_ga(
+            fitness_function=helpers.rowwise_sphere,
+            constraint_function=helpers.rowwise_first_gene,
+            vectorized=True,
+        ).run(max_generations=15)
+        self.assertEqual(got.best_fitness, expected.best_fitness)
+        np.testing.assert_array_equal(got.best_individual.genes, expected.best_individual.genes)
+        self.assertEqual(got.stats["mean_fitness"], expected.stats["mean_fitness"])
+
+    def test_config_records_the_mode(self):
+        self.assertTrue(real_ga(vectorized=True).config.vectorized)
+        self.assertFalse(real_ga().config.vectorized)
+
+    def test_builtin_problems_work_vectorised(self):
+        knapsack = KnapsackProblem.random(12, seed=1)
+        cases = [
+            (BinaryRepresentation(16), onemax, None, False),
+            (BinaryRepresentation(12), knapsack.objective, knapsack.constraint, False),
+            (RealRepresentation(6, (0, 1)), zdt1, None, True),
+        ]
+        for representation, objective, constraint, multi in cases:
+            with self.subTest(objective=getattr(objective, "__name__", objective)):
+                result = GeneticAlgorithm(
+                    20, representation, objective, constraint_function=constraint,
+                    multi_objective=multi, vectorized=True, rng_seed=2,
+                ).run(max_generations=5)
+                self.assertEqual(result.evaluation_failures, 0)
+
+    def test_restart_and_steady_state_paths_use_the_matrix_call(self):
+        shapes = []
+
+        def recording(matrix):
+            shapes.append(matrix.shape[0])
+            return np.sum(matrix**2, axis=1)
+
+        real_ga(
+            fitness_function=recording, vectorized=True, restart_on_stagnation=1,
+            replacement_method=ReplacementMethod.STEADY_STATE,
+        ).run(max_generations=5)
+        self.assertEqual(shapes[0], 40)          # initial population in one call
+        self.assertIn(4, shapes)                 # steady-state offspring batches
+        self.assertTrue(all(n >= 1 for n in shapes))
+
+
 class ConvergenceTests(unittest.TestCase):
     def test_sphere_converges(self):
         result = real_ga(population_size=60).run(max_generations=150)

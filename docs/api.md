@@ -54,6 +54,7 @@ GeneticAlgorithm(
     adaptation_window: int = 10,
     stagnation_tolerance: float = 0.0,
     evaluation_error_policy: EvaluationErrorPolicy = EvaluationErrorPolicy.PENALIZE,
+    vectorized: bool = False,
 ) -> None
 ```
 
@@ -98,6 +99,7 @@ The engine is not thread-safe.
 - `adaptation_window`: Minimum mutation trials before adapting.
 - `stagnation_tolerance`: Improvements smaller than this do not reset the stagnation counter (single-objective only).
 - `evaluation_error_policy`: ``PENALIZE`` (default) or ``RAISE`` when user code fails.
+- `vectorized`: Call ``fitness_function`` (and ``constraint_function``) once per batch with a ``(count, dimensions)`` matrix, one genome per row; they must return ``count`` values (``(count, objectives)`` in multi-objective mode). Much faster for NumPy-written objectives.
 
 **Attributes**
 
@@ -447,6 +449,7 @@ GAConfig(
     stagnation_tolerance: float,
     evaluation_error_policy: EvaluationErrorPolicy,
     verbose: bool,
+    vectorized: bool = False,
 ) -> None
 ```
 
@@ -477,6 +480,7 @@ Resolved settings of a `GeneticAlgorithm`.
 - `stagnation_tolerance`: Minimum improvement that resets stagnation.
 - `evaluation_error_policy`: Handling of failing user functions.
 - `verbose`: Whether to attach console logging.
+- `vectorized`: Whether user functions receive a whole batch as a matrix.
 
 ## Representations
 
@@ -1281,44 +1285,54 @@ Importable from `ga_engine.benchmarks`. All are minimisation problems and are pi
 ### `sphere`
 
 ```python
-sphere(x: np.ndarray) -> float
+sphere(x: np.ndarray) -> Any
 ```
 
 Sphere function; minimum 0 at the origin.
 
+Returns a float for one genome, an array of ``count`` values for a matrix.
+
 ### `rastrigin`
 
 ```python
-rastrigin(x: np.ndarray) -> float
+rastrigin(x: np.ndarray) -> Any
 ```
 
 Rastrigin function (highly multimodal); minimum 0 at the origin, usually in [-5.12, 5.12].
 
+Returns a float for one genome, an array of ``count`` values for a matrix.
+
 ### `rosenbrock`
 
 ```python
-rosenbrock(x: np.ndarray) -> float
+rosenbrock(x: np.ndarray) -> Any
 ```
 
 Rosenbrock valley; minimum 0 at (1, ..., 1). Needs at least two dimensions.
 
+Returns a float for one genome, an array of ``count`` values for a matrix.
+
 ### `ackley`
 
 ```python
-ackley(x: np.ndarray) -> float
+ackley(x: np.ndarray) -> Any
 ```
 
 Ackley function; minimum 0 at the origin.
 
+Returns a float for one genome, an array of ``count`` values for a matrix.
+
 ### `zdt1`
 
 ```python
-zdt1(x: np.ndarray) -> Tuple[float, float]
+zdt1(x: np.ndarray) -> Any
 ```
 
 ZDT1 two-objective problem on ``[0, 1]^n`` (n >= 2).
 
 The true Pareto front is ``f2 = 1 - sqrt(f1)`` for ``f1`` in ``[0, 1]``.
+
+Returns a ``(f1, f2)`` tuple for one genome, a ``(count, 2)`` array for a matrix.
 
 ### `zdt1_pareto_front`
 
@@ -1335,10 +1349,12 @@ Sample the true ZDT1 Pareto front at ``points`` evenly spaced ``f1`` values.
 ### `onemax`
 
 ```python
-onemax(bits: np.ndarray) -> float
+onemax(bits: np.ndarray) -> Any
 ```
 
 Number of zero bits; minimum 0 for the all-ones string.
+
+Returns a float for one genome, an array of ``count`` values for a matrix.
 
 ### class `KnapsackProblem`
 
@@ -1364,18 +1380,18 @@ Create a random instance whose capacity is a fraction of the total weight.
 #### `KnapsackProblem.objective`
 
 ```python
-objective(bits: np.ndarray) -> float
+objective(bits: np.ndarray) -> Any
 ```
 
-Negative total value of the selected items.
+Negative total value of the selected items (one value per row for a matrix).
 
 #### `KnapsackProblem.constraint`
 
 ```python
-constraint(bits: np.ndarray) -> float
+constraint(bits: np.ndarray) -> Any
 ```
 
-Overweight of the selection (0 if it fits).
+Overweight of the selection, 0 if it fits (one value per row for a matrix).
 
 ### class `TspProblem`
 

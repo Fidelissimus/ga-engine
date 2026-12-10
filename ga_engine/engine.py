@@ -114,6 +114,10 @@ class GeneticAlgorithm:
             stagnation counter (single-objective only).
         evaluation_error_policy: ``PENALIZE`` (default) or ``RAISE`` when user
             code fails.
+        vectorized: Call ``fitness_function`` (and ``constraint_function``)
+            once per batch with a ``(count, dimensions)`` matrix, one genome per
+            row; they must return ``count`` values (``(count, objectives)`` in
+            multi-objective mode). Much faster for NumPy-written objectives.
 
     Attributes:
         config: The resolved, immutable :class:`~ga_engine.config.GAConfig`.
@@ -158,6 +162,7 @@ class GeneticAlgorithm:
         adaptation_window: int = 10,
         stagnation_tolerance: float = 0.0,
         evaluation_error_policy: EvaluationErrorPolicy = EvaluationErrorPolicy.PENALIZE,
+        vectorized: bool = False,
     ) -> None:
         if not isinstance(representation, Representation):
             raise ConfigurationError("representation must be a Representation instance")
@@ -191,6 +196,7 @@ class GeneticAlgorithm:
             adaptation_window=adaptation_window,
             stagnation_tolerance=stagnation_tolerance,
             evaluation_error_policy=evaluation_error_policy,
+            vectorized=vectorized,
         )
         if config.verbose:
             enable_console_logging(logging.DEBUG)
@@ -211,6 +217,7 @@ class GeneticAlgorithm:
             multi_objective=config.multi_objective,
             n_workers=config.n_workers,
             error_policy=config.evaluation_error_policy,
+            vectorized=config.vectorized,
         )
         self.adaptation = AdaptiveMutationController(
             enabled=config.adaptive_mutation,

@@ -72,6 +72,7 @@ for the others, so an initial `mutation_prob=0` stays 0.
 | `multi_objective` | `False` | Enable NSGA-II. The objective function must return at least two values, always the same number. |
 | `n_workers` | `0` | `<= 1` evaluates serially; `> 1` uses that many worker processes (`spawn`); `-1` means all CPUs. Functions must be picklable. |
 | `evaluation_error_policy` | `PENALIZE` | `PENALIZE`: failures get infinite fitness, are logged (one warning per batch) and counted. `RAISE`: abort with `EvaluationError`. |
+| `vectorized` | `False` | `True`: `fitness_function` (and `constraint_function`) are called once per batch with a `(count, dimensions)` matrix and must return `count` values (`(count, objectives)` in multi-objective mode; constraints `(count,)` or `(count, k)`). A wrong shape or an exception fails the whole batch under the error policy. With `n_workers > 1` the matrix is split into one chunk per worker. |
 
 ## Reproducibility and logging
 

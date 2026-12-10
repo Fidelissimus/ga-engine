@@ -12,6 +12,17 @@ All notable changes are documented here. The format follows
   and `gd` quality indicators for multi-objective results; they accept a
   `RunResult`, a list of individuals or an array.
 - `ga_engine.benchmarks.zdt1_pareto_front()` samples the true ZDT1 front.
+- `vectorized=True` engine option: the objective and constraint functions
+  receive the whole batch as a `(count, dimensions)` matrix and return one row
+  per genome, removing the per-genome Python call. Combines with `n_workers`
+  (one chunk per worker). The built-in continuous problems, `onemax` and
+  `KnapsackProblem` accept a matrix as well as a single genome.
+
+### Changed
+
+- Faster generations: genome validation no longer runs twice per genome, and
+  the real, integer and binary checks use one combined comparison (about 25 %
+  less time per generation on a 10-D sphere; results are unchanged).
 
 ### Fixed
 

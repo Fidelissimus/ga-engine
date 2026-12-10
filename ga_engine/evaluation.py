@@ -10,6 +10,10 @@ macOS and Linux. The user's functions are shipped to each worker **once**
 through the pool initialiser (not once per task); only genomes travel per
 batch. Consequently the functions must be picklable, i.e. defined at module
 level (or be instances of module-level classes).
+
+In *vectorised* mode the user functions receive the whole batch as one
+``(count, dimensions)`` matrix and return one row per genome, which removes the
+per-genome Python call overhead for objectives written with NumPy.
 """
 
 from __future__ import annotations
@@ -25,7 +29,7 @@ import numpy as np
 from .aliases import ConstraintFunction, Fitness, ObjectiveFunction
 from .enums import EvaluationErrorPolicy
 from .errors import EvaluationError
-from .fitness import normalize_fitness, normalize_violation
+from .fitness import BatchEvaluation, normalize_batch, normalize_fitness, normalize_violation
 
 LOGGER = logging.getLogger(__name__)
 
@@ -71,6 +75,13 @@ def _evaluate_in_worker(genes: np.ndarray) -> RawEvaluation:
     return _call_user_functions(_WORKER_FITNESS, _WORKER_CONSTRAINT, genes)
 
 
+def _evaluate_matrix_in_worker(matrix: np.ndarray) -> RawEvaluation:
+    """Evaluate one chunk of a vectorised batch (one call per user function) in a worker."""
+    if _WORKER_FITNESS is None:
+        raise RuntimeError("worker process was not initialised")
+    return _call_user_functions(_WORKER_FITNESS, _WORKER_CONSTRAINT, matrix)
+
+
 class Evaluator:
     """Evaluates batches of genomes, serially or in a process pool.
 
@@ -82,6 +93,10 @@ class Evaluator:
         multi_objective: Whether ``fitness_function`` returns several objectives.
         n_workers: ``<= 1`` evaluates serially in this process.
         error_policy: How failures of user code are handled.
+        vectorized: Call the user functions once per batch with a
+            ``(count, dimensions)`` matrix instead of once per genome. They
+            must then return one row per genome. With a pool, the matrix is
+            split into one chunk per worker.
 
     Attributes:
         objective_count: Number of objectives (inferred on first use when
@@ -98,12 +113,14 @@ class Evaluator:
         multi_objective: bool = False,
         n_workers: int = 0,
         error_policy: EvaluationErrorPolicy = EvaluationErrorPolicy.PENALIZE,
+        vectorized: bool = False,
     ) -> None:
         self.fitness_function = fitness_function
         self.constraint_function = constraint_function
         self.multi_objective = multi_objective
         self.n_workers = n_workers
         self.error_policy = error_policy
+        self.vectorized = vectorized
         self.objective_count: Optional[int] = None
         self.evaluations = 0
         self.failures = 0
@@ -178,6 +195,8 @@ class Evaluator:
         """
         if len(genes_batch) == 0:
             return [], []
+        if self.vectorized:
+            return self._evaluate_vectorised(genes_batch)
         raw_results = self._compute_raw(genes_batch)
         self._infer_objective_count(raw_results)
 
@@ -215,20 +234,97 @@ class Evaluator:
             self._handle_failures(errors, len(raw_results))
         return fitnesses, violations
 
+    def _evaluate_vectorised(
+        self, genes_batch: Sequence[np.ndarray]
+    ) -> Tuple[List[Fitness], List[float]]:
+        """Vectorised :meth:`evaluate`: one user call per chunk, array-level normalisation."""
+        matrix = np.stack(genes_batch)
+        if self.n_workers <= 1:
+            chunks = [matrix]
+            raws = [_call_user_functions(self.fitness_function, self.constraint_function, matrix)]
+        else:
+            pool = self._started_pool()
+            chunks = [c for c in np.array_split(matrix, self.n_workers) if len(c)]
+            raws = pool.map(_evaluate_matrix_in_worker, chunks)
+
+        has_constraint = self.constraint_function is not None
+        batches: List[BatchEvaluation] = []
+        for chunk, (value, violation, error) in zip(chunks, raws):
+            if error is None:
+                batches.append(
+                    normalize_batch(
+                        value, violation, len(chunk),
+                        multi_objective=self.multi_objective, has_constraint=has_constraint,
+                    )
+                )
+            else:
+                batches.append(BatchEvaluation.failed(len(chunk), error))
+        self._infer_objective_count_from_batches(batches)
+
+        fitnesses: List[Fitness] = []
+        violations: List[float] = []
+        errors: List[str] = []
+        failure = self._failure_fitness()
+        for batch in batches:
+            if (
+                self.multi_objective
+                and batch.objective_count is not None
+                and batch.objective_count != self.objective_count
+            ):
+                raise EvaluationError(
+                    "All individuals must return the same number of objectives "
+                    f"(expected {self.objective_count}, got {batch.objective_count})"
+                )
+            for fitness, violation, error in zip(batch.fitnesses, batch.violations, batch.errors):
+                if error is None:
+                    fitnesses.append(fitness)
+                    violations.append(violation)
+                else:
+                    errors.append(error)
+                    fitnesses.append(failure)
+                    violations.append(math.inf)
+
+        self.evaluations += len(fitnesses)
+        self.failures += len(errors)
+        if errors:
+            self._handle_failures(errors, len(fitnesses))
+        return fitnesses, violations
+
+    def _infer_objective_count_from_batches(self, batches: Sequence["BatchEvaluation"]) -> None:
+        """Learn the number of objectives from the first chunk that produced values."""
+        if not self.multi_objective or self.objective_count is not None:
+            return
+        for batch in batches:
+            if batch.objective_count is not None:
+                self.objective_count = batch.objective_count
+                return
+        raise EvaluationError(
+            "Every multi-objective fitness evaluation failed, so the objective "
+            "count cannot be inferred."
+        )
+
+    def _started_pool(self) -> Any:
+        """Return the worker pool, starting it if needed.
+
+        Manual ``step()`` / ``initialize_population()`` calls remain usable
+        without an enclosing ``run()``; that pool then lives until ``close()``
+        or context exit.
+        """
+        self.start()
+        if self._pool is None:
+            raise RuntimeError("worker pool failed to start")
+        return self._pool
+
     def _compute_raw(self, genes_batch: Sequence[np.ndarray]) -> List[RawEvaluation]:
-        """Run user code serially or through the pool."""
+        """Run user code per genome, serially or through the pool."""
         if self.n_workers <= 1:
             return [
                 _call_user_functions(self.fitness_function, self.constraint_function, g)
                 for g in genes_batch
             ]
-        # Manual step()/initialize_population() calls remain usable without an
-        # enclosing run(); that pool then lives until close() / context exit.
-        self.start()
-        pool = self._pool
-        if pool is None:
-            raise RuntimeError("worker pool failed to start")
-        results: List[RawEvaluation] = pool.map(_evaluate_in_worker, list(genes_batch))
+        results: List[RawEvaluation] = self._started_pool().map(
+            _evaluate_in_worker, list(genes_batch)
+        )
         return results
 
     def _infer_objective_count(self, raw_results: Sequence[RawEvaluation]) -> None:
