@@ -22,7 +22,7 @@ import logging
 import math
 import multiprocessing as mp
 import pickle
-from typing import Any, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -125,6 +125,12 @@ class Evaluator:
         self.evaluations = 0
         self.failures = 0
         self._pool: Optional[Any] = None
+
+    def __getstate__(self) -> Dict[str, Any]:
+        """Pickle support: a running pool belongs to this process and is not copied."""
+        state = dict(self.__dict__)
+        state["_pool"] = None
+        return state
 
     # -- pool lifecycle -----------------------------------------------------
 

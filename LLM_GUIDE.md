@@ -461,7 +461,7 @@ the code by the test suite.
 `TARGET_FITNESS`, `STAGNATION`, `CALLBACK` and `MAX_GENERATIONS`, and compare
 equal to those strings.
 
-### 5.3 `IslandModel(islands, migration_interval=20, migration_size=2)`
+### 5.3 `IslandModel(islands, migration_interval=20, migration_size=2, *, n_workers=0)`
 
 `islands`: at least two `GeneticAlgorithm` objects with identical genome
 descriptions and objective mode. `migration_interval`: generations between
@@ -469,6 +469,13 @@ migrations (>= 1). `migration_size`: individuals sent per island (1..smallest
 population). Ring topology. `run(...)` as above; the result is the best solution
 across islands (multi-objective: the merged Pareto front); `result.island_stats`
 has per-island statistics. Use as a context manager.
+
+`n_workers`: `<= 1` runs islands one after another; `> 1` runs up to that many
+islands at once in worker processes (`-1` = all CPUs). Then the objective must be
+module-level (picklable), every island must have `n_workers <= 1`, the script needs
+`if __name__ == "__main__":`, and stopping criteria and `on_generation` are applied
+only at migration points. With `max_generations` alone the result is identical to
+the sequential model.
 
 ### 5.4 Genomes
 
@@ -565,6 +572,7 @@ library logs to the `"ga_engine"` logger and never configures logging itself.
 | Objective is NumPy arithmetic | `vectorized=True` with an objective that takes the whole `(count, dimensions)` matrix and returns one value per row |
 | Need the trade-off between goals | `multi_objective=True` |
 | Several local optima | `IslandModel` with differently configured islands |
+| Islands are slow and the machine has several cores | `IslandModel(..., n_workers=len(islands))` with a module-level objective and the `__main__` guard |
 | You know good starting points | `initialize_population(initial_genomes=[...])` then `run(resume=True)` |
 
 These are heuristics, not guarantees.
@@ -600,7 +608,7 @@ If you are about to write one of these, use the alternative instead.
 | `callbacks=[...]` (a list) | One hook: `run(on_generation=f)` |
 | `result.history`, `result.best_params`, `ga.plot()` | `result.stats`, `result.best_individual.genes`; plot with your own library |
 | Mixed real+integer genomes | Encode integers as reals and round inside the objective, or write a `Representation` subclass |
-| Asynchronous / distributed islands | Islands run in one process, one after another |
+| Distributed islands (several machines) | `IslandModel(..., n_workers=k)` runs islands in processes on one machine |
 
 ## 9. Checklist when answering a user
 

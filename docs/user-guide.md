@@ -499,6 +499,42 @@ multi-objective mode the result is the non-dominated set of the union of all
 island fronts. `IslandModel.run` accepts the same stopping arguments as
 `GeneticAlgorithm.run` (target: any island; stagnation: every island).
 
+**Islands in parallel.** Between migrations the islands do not interact, so
+`IslandModel(..., n_workers=k)` can run up to `k` of them at once in worker
+processes. Each worker advances one island to the next migration point and sends
+its state back, which is installed into your original engine objects. The
+rules of parallel evaluation apply: module-level functions, and the
+`if __name__ == "__main__":` guard. In addition the islands themselves must
+evaluate serially (`n_workers <= 1` on each island):
+
+```python
+from ga_engine import GeneticAlgorithm, IslandModel, RealRepresentation
+from ga_engine.benchmarks import rastrigin
+
+if __name__ == "__main__":
+    def build(workers):
+        islands = [
+            GeneticAlgorithm(30, RealRepresentation(6, (-5.12, 5.12)), rastrigin, rng_seed=s)
+            for s in (1, 2, 3)
+        ]
+        return IslandModel(islands, migration_interval=10, n_workers=workers)
+
+    parallel = build(3).run(max_generations=30)
+    sequential = build(0).run(max_generations=30)
+    print(parallel.best_fitness == sequential.best_fitness)
+```
+
+```output
+True
+```
+
+Stopping criteria and the `on_generation` hook are then applied at migration
+points (and at `max_generations`) instead of after every generation, so a
+target or stagnation stop can come up to `migration_interval - 1` generations
+later than in the sequential model. With `max_generations` alone the result is
+identical. Processes pay off when a generation of one island takes noticeably
+longer than sending the island to a worker (milliseconds).
+
 ## 12. Checkpoints and exact resume
 
 ```python

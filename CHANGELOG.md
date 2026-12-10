@@ -17,6 +17,12 @@ All notable changes are documented here. The format follows
   per genome, removing the per-genome Python call. Combines with `n_workers`
   (one chunk per worker). The built-in continuous problems, `onemax` and
   `KnapsackProblem` accept a matrix as well as a single genome.
+- `IslandModel(..., n_workers=k)` runs up to `k` islands concurrently in
+  worker processes, one epoch (up to the next migration) at a time. With only a
+  generation budget the result is identical to the sequential model; stopping
+  criteria and the `on_generation` hook are applied at migration points.
+- `GeneticAlgorithm` objects can be pickled and deep-copied (a running worker
+  pool is not copied).
 
 ### Changed
 

@@ -1,29 +1,46 @@
 """Island-model coordination of several :class:`GeneticAlgorithm` populations.
 
 Each island evolves independently; every ``migration_interval`` generations the
-best individuals of each island migrate to the next island in a ring. Islands
-are driven sequentially in one process (parallelism, if wanted, comes from each
-island's own ``n_workers``). This module touches islands only through their
-public API (``step``, ``select_migrants``, ``accept_migrants`` ...).
+best individuals of each island migrate to the next island in a ring.
+
+By default the islands are driven one after another in this process
+(parallelism, if wanted, comes from each island's own ``n_workers``). With
+``n_workers > 1`` the model runs the islands *concurrently* in worker processes:
+between two migrations the islands do not interact, so each worker advances one
+island through a whole *epoch* (up to the next migration) and sends back its
+state as a checkpoint snapshot, which is installed into the original engine.
 """
 
 from __future__ import annotations
 
 import logging
+import multiprocessing as mp
+import os
+import pickle
 import time
 from contextlib import ExitStack
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from .checkpoint import EngineSnapshot
 from .engine import GeneticAlgorithm
 from .errors import ConfigurationError
 from .models import Individual, RunResult
 from .multiobjective import assign_rank_and_crowding
+from .snapshots import capture_snapshot, install_snapshot
 from .termination import StopCriteria, StopReason, is_integer
 
 #: Signature of the ``on_generation`` hook: return a truthy value to stop the run.
 IslandCallback = Callable[["IslandModel"], Optional[bool]]
 
 LOGGER = logging.getLogger(__name__)
+
+
+def _advance_island(task: Tuple[GeneticAlgorithm, int]) -> EngineSnapshot:
+    """Worker task: run ``generations`` steps of a (pickled) island, return its state."""
+    island, generations = task
+    for _ in range(generations):
+        island.step()
+    return capture_snapshot(island)
 
 
 class IslandModel:
@@ -39,10 +56,18 @@ class IslandModel:
         migration_interval: Generations between migrations (>= 1).
         migration_size: Individuals each island sends per migration; must not
             exceed the smallest island population.
+        n_workers: ``<= 1`` (default) runs the islands one after another in
+            this process. ``> 1`` runs up to that many islands concurrently in
+            ``spawn`` worker processes; ``-1`` uses all CPUs. The islands'
+            functions must then be picklable and the islands must evaluate
+            serially (their own ``n_workers <= 1``). Stopping criteria and the
+            ``on_generation`` hook are then applied at migration points (and
+            at the end) rather than after every generation; with
+            ``max_generations`` alone the result equals the sequential one.
 
     Raises:
         ConfigurationError: If the islands are incompatible or the migration
-            settings are invalid.
+            or worker settings are invalid.
     """
 
     def __init__(
@@ -50,6 +75,8 @@ class IslandModel:
         islands: Sequence[GeneticAlgorithm],
         migration_interval: int = 20,
         migration_size: int = 2,
+        *,
+        n_workers: int = 0,
     ) -> None:
         if len(islands) < 2:
             raise ConfigurationError("IslandModel requires at least two islands")
@@ -72,11 +99,27 @@ class IslandModel:
             raise ConfigurationError(
                 f"migration_size must be between 1 and the smallest island population ({smallest})"
             )
+        if not is_integer(n_workers) or n_workers < -1:
+            raise ConfigurationError("n_workers must be an integer >= 0, or -1 for all CPUs")
+        workers = (os.cpu_count() or 1) if n_workers == -1 else int(n_workers)
+        if workers > 1:
+            parallel_islands = [i for i, island in enumerate(islands) if island.n_workers > 1]
+            if parallel_islands:
+                raise ConfigurationError(
+                    "with IslandModel(n_workers > 1) every island must evaluate serially; "
+                    f"islands {parallel_islands} have n_workers > 1"
+                )
         self.islands: List[GeneticAlgorithm] = list(islands)
         self.migration_interval = migration_interval
         self.migration_size = migration_size
+        self.n_workers = workers
         self.multi_objective = reference.multi_objective
         self._stack: Optional[ExitStack] = None
+
+    @property
+    def parallel(self) -> bool:
+        """Whether islands run concurrently in worker processes."""
+        return self.n_workers > 1
 
     # -- lifecycle -----------------------------------------------------------
 
@@ -128,8 +171,9 @@ class IslandModel:
             resume: Continue the islands' current populations (they must all
                 be initialised and at the same generation).
             on_generation: Optional hook called with this model after
-                initialisation and after every generation (and its migration).
-                Return a truthy value to stop (``stop_reason == "callback"``).
+                initialisation and after every generation (and its migration);
+                with ``n_workers > 1`` after every epoch instead. Return a
+                truthy value to stop (``stop_reason == "callback"``).
 
         Returns:
             A :class:`~ga_engine.models.RunResult`. Single-objective: the best
@@ -141,9 +185,12 @@ class IslandModel:
             ConfigurationError: On invalid arguments.
             RuntimeError: If ``resume`` is requested but the islands are not
                 initialised or are out of sync.
+            TypeError: If ``n_workers > 1`` and an island cannot be pickled.
         """
         criteria = StopCriteria(max_generations, stagnation_generations, target_fitness)
         criteria.require_single_objective(self.multi_objective)
+        if self.parallel:
+            self._require_picklable()
 
         started = time.perf_counter()
         reason: Optional[StopReason] = None
@@ -156,21 +203,88 @@ class IslandModel:
                 for island in self.islands:
                     island.initialize_population()
                 reason = self._callback_stop(on_generation)
-            while reason is None:
-                reason = criteria.check(
-                    generation=self.generation,
-                    stagnation_count=min(i.stagnation_count for i in self.islands),
-                    target_reached=target_fitness is not None
-                    and any(i.target_reached(target_fitness) for i in self.islands),
-                )
+            if reason is None:
+                if self.parallel:
+                    reason = self._run_parallel(criteria, on_generation)
+                else:
+                    reason = self._run_sequential(criteria, on_generation)
+        return self._build_result(reason, time.perf_counter() - started)
+
+    def _stop_reason(self, criteria: StopCriteria) -> Optional[StopReason]:
+        """Apply the stopping criteria to the islands' current state."""
+        target = criteria.target_fitness
+        return criteria.check(
+            generation=self.generation,
+            stagnation_count=min(i.stagnation_count for i in self.islands),
+            target_reached=target is not None and any(i.target_reached(target) for i in self.islands),
+        )
+
+    def _run_sequential(
+        self, criteria: StopCriteria, on_generation: Optional[IslandCallback]
+    ) -> StopReason:
+        """Advance every island one generation at a time in this process."""
+        while True:
+            reason = self._stop_reason(criteria)
+            if reason is not None:
+                return reason
+            for island in self.islands:
+                island.step()
+            if self.generation % self.migration_interval == 0:
+                self._migrate()
+            reason = self._callback_stop(on_generation)
+            if reason is not None:
+                return reason
+
+    def _run_parallel(
+        self, criteria: StopCriteria, on_generation: Optional[IslandCallback]
+    ) -> StopReason:
+        """Advance the islands epoch by epoch in worker processes.
+
+        An epoch ends at the next migration point or at ``max_generations``.
+        The workers return each island's state as a snapshot, installed into
+        the original engines (so references held by the caller stay valid).
+        """
+        context = mp.get_context("spawn")
+        processes = min(self.n_workers, len(self.islands))
+        pool = context.Pool(processes=processes)
+        try:
+            while True:
+                reason = self._stop_reason(criteria)
                 if reason is not None:
                     break
-                for island in self.islands:
-                    island.step()
+                to_migration = self.migration_interval - self.generation % self.migration_interval
+                epoch = min(to_migration, criteria.max_generations - self.generation)
+                tasks = [(island, epoch) for island in self.islands]
+                for island, snapshot in zip(self.islands, pool.map(_advance_island, tasks)):
+                    install_snapshot(island, snapshot)
                 if self.generation % self.migration_interval == 0:
                     self._migrate()
                 reason = self._callback_stop(on_generation)
-        return self._build_result(reason, time.perf_counter() - started)
+                if reason is not None:
+                    break
+        except BaseException:
+            pool.terminate()
+            pool.join()
+            raise
+        pool.close()
+        pool.join()
+        return reason
+
+    def _require_picklable(self) -> None:
+        """Fail before starting processes if an island cannot travel to a worker.
+
+        Raises:
+            TypeError: If pickling an island fails (typically a lambda or a
+                nested function as objective).
+        """
+        for index, island in enumerate(self.islands):
+            try:
+                pickle.dumps(island)
+            except Exception as exc:  # noqa: BLE001 - pickle raises many unrelated types
+                raise TypeError(
+                    f"IslandModel(n_workers > 1) requires picklable islands; island {index} "
+                    "cannot be pickled. Use module-level fitness and constraint functions."
+                ) from exc
 
     @property
     def generation(self) -> int:

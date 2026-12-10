@@ -118,6 +118,14 @@ worker through the pool *initialiser*; only genomes are sent per batch. The
 terminated on error. Only the objective runs in workers; all randomness stays in
 the main process, so parallel and serial runs agree.
 
+**Parallel islands reuse checkpointing.** With `IslandModel(n_workers > 1)` a
+worker receives a pickled island, runs it to the next migration point and returns
+an `EngineSnapshot`; `install_snapshot` writes that state into the caller's
+engine. Exact resume is already tested, so a parallel run equals the sequential
+one (also tested). Engines are picklable for this reason: `GAConfig` stores its
+read-only parameter mappings as plain dicts when pickled, and `Evaluator` never
+pickles a live pool.
+
 **Immutable configuration.** `GAConfig` is a frozen dataclass with read-only
 parameter mappings; the engine never re-validates it.
 

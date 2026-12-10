@@ -355,6 +355,8 @@ IslandModel(
     islands: Sequence[GeneticAlgorithm],
     migration_interval: int = 20,
     migration_size: int = 2,
+    *,
+    n_workers: int = 0,
 ) -> None
 ```
 
@@ -370,13 +372,15 @@ size, seeds), which is the usual way to add diversity.
 - `islands`: At least two engines.
 - `migration_interval`: Generations between migrations (>= 1).
 - `migration_size`: Individuals each island sends per migration; must not exceed the smallest island population.
+- `n_workers`: ``<= 1`` (default) runs the islands one after another in this process. ``> 1`` runs up to that many islands concurrently in ``spawn`` worker processes; ``-1`` uses all CPUs. The islands' functions must then be picklable and the islands must evaluate serially (their own ``n_workers <= 1``). Stopping criteria and the ``on_generation`` hook are then applied at migration points (and at the end) rather than after every generation; with ``max_generations`` alone the result equals the sequential one.
 
 **Raises**
 
-- `ConfigurationError`: If the islands are incompatible or the migration settings are invalid.
+- `ConfigurationError`: If the islands are incompatible or the migration or worker settings are invalid.
 
 **Properties**
 
+- `parallel`: Whether islands run concurrently in worker processes.
 - `generation`: Generation counter of the islands (they advance in lock-step).
 
 #### `IslandModel.close`
@@ -407,7 +411,7 @@ Evolve all islands in lock-step with periodic migration.
 - `stagnation_generations`: Stop when *every* island has stagnated for this many generations.
 - `target_fitness`: Stop when *any* island reaches the target (single-objective only).
 - `resume`: Continue the islands' current populations (they must all be initialised and at the same generation).
-- `on_generation`: Optional hook called with this model after initialisation and after every generation (and its migration). Return a truthy value to stop (``stop_reason == "callback"``).
+- `on_generation`: Optional hook called with this model after initialisation and after every generation (and its migration); with ``n_workers > 1`` after every epoch instead. Return a truthy value to stop (``stop_reason == "callback"``).
 
 **Returns**
 
@@ -417,6 +421,7 @@ Evolve all islands in lock-step with periodic migration.
 
 - `ConfigurationError`: On invalid arguments.
 - `RuntimeError`: If ``resume`` is requested but the islands are not initialised or are out of sync.
+- `TypeError`: If ``n_workers > 1`` and an island cannot be pickled.
 
 ## Configuration
 

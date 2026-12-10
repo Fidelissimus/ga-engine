@@ -12,7 +12,7 @@ import math
 import os
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Any, Mapping, Optional
+from typing import Any, Dict, Mapping, Optional
 
 import numpy as np
 
@@ -90,6 +90,20 @@ class GAConfig:
     evaluation_error_policy: EvaluationErrorPolicy
     verbose: bool
     vectorized: bool = False
+
+    def __getstate__(self) -> Dict[str, Any]:
+        """Pickle support: read-only mapping proxies are stored as plain dicts."""
+        state = dict(self.__dict__)
+        state["crossover_params"] = dict(self.crossover_params)
+        state["mutation_params"] = dict(self.mutation_params)
+        return state
+
+    def __setstate__(self, state: Dict[str, Any]) -> None:
+        """Restore a pickled configuration, making the parameter mappings read-only again."""
+        for name, value in state.items():
+            if name in ("crossover_params", "mutation_params"):
+                value = MappingProxyType(dict(value))
+            object.__setattr__(self, name, value)
 
 
 def _integer(name: str, value: Any, minimum: int, maximum: Optional[int] = None) -> int:
