@@ -559,6 +559,11 @@ population*), `pareto_front_size`, `feasible_count`, `mean_constraint_violation`
 `evaluations`, `evaluation_failures` (cumulative). For the best-so-far curve use
 `ga.best_fitness_history`.
 
+CSV (`from ga_engine.export import stats_to_csv, individuals_to_csv`):
+`stats_to_csv(result, "run.csv")` writes one row per generation (tuple values
+split into `name[0]`, `name[1]`, ...); `individuals_to_csv(result, "front.csv")`
+writes the Pareto front (or best individual); omit the path to get the text.
+
 Multi-objective quality (`from ga_engine.metrics import hypervolume, igd, gd`):
 `hypervolume(front, reference_point)` (larger is better),
 `igd(front, reference_front)` and `gd(front, reference_front)` (smaller is

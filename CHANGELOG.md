@@ -37,6 +37,11 @@ All notable changes are documented here. The format follows
   `direction_count` and `default_partitions`.
 - `ga_engine.benchmarks.dtlz2` (any number of objectives, batch-capable) and
   `dtlz2_pareto_front`; a `dtlz2-3obj` NSGA-III case in the benchmark suite.
+- `ga_engine.export`: `stats_to_csv` (one row per generation; tuple statistics
+  of multi-objective runs split into one column per objective),
+  `individuals_to_csv` (genes, objectives and bookkeeping of a population or
+  Pareto front) and `read_stats_csv`. Standard library only; floats round-trip
+  exactly.
 - `Representation.genome_key(genes)` defines when two genomes count as
   duplicates (exact values by default; override for tolerances or equivalent
   encodings). `merge_immigrants` accepts a `key` to drop duplicates.

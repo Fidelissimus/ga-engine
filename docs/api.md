@@ -17,6 +17,7 @@ sections at the end, which name their module.
 - **Utilities**: [`enable_console_logging`](#enable_console_logging)
 - **Test problems** (`ga_engine.benchmarks`): [`sphere`](#sphere), [`rastrigin`](#rastrigin), [`rosenbrock`](#rosenbrock), [`ackley`](#ackley), [`zdt1`](#zdt1), [`zdt1_pareto_front`](#zdt1_pareto_front), [`dtlz2`](#dtlz2), [`dtlz2_pareto_front`](#dtlz2_pareto_front), [`onemax`](#onemax), [`KnapsackProblem`](#class-knapsackproblem), [`TspProblem`](#class-tspproblem)
 - **Quality metrics** (`ga_engine.metrics`): [`hypervolume`](#hypervolume), [`igd`](#igd), [`gd`](#gd), [`objective_matrix`](#objective_matrix)
+- **CSV export** (`ga_engine.export`): [`stats_to_csv`](#stats_to_csv), [`individuals_to_csv`](#individuals_to_csv), [`read_stats_csv`](#read_stats_csv)
 - **NSGA-III reference directions** (`ga_engine.nsga3`): [`reference_directions`](#reference_directions), [`direction_count`](#direction_count), [`default_partitions`](#default_partitions)
 
 ## Engines
@@ -1564,6 +1565,66 @@ Convert a front (array, individuals or a ``RunResult``) to an ``(n, m)`` float a
 **Raises**
 
 - `ConfigurationError`: If the result has no Pareto front, or the values do not form a two-dimensional numeric array.
+
+## CSV export
+
+Importable from `ga_engine.export`. Standard library only.
+
+### `stats_to_csv`
+
+```python
+stats_to_csv(
+    stats: Union[Stats, RunResult],
+    destination: Optional[Destination] = None,
+) -> Optional[str]
+```
+
+Write per-generation statistics as CSV, one row per generation.
+
+**Args**
+
+- `stats`: ``result.stats``, ``ga.stats``, one entry of ``result.island_stats``, or a `RunResult` (its ``stats``).
+- `destination`: A file path, an open text file, or ``None``.
+
+**Returns**
+
+- The CSV text when ``destination`` is ``None``, else ``None``.
+
+### `individuals_to_csv`
+
+```python
+individuals_to_csv(
+    individuals: Union[Sequence[Individual], RunResult],
+    destination: Optional[Destination] = None,
+) -> Optional[str]
+```
+
+Write individuals as CSV: genes, fitness and bookkeeping, one row each.
+
+**Args**
+
+- `individuals`: A list such as ``result.pareto_front`` or ``ga.population``, or a `RunResult` (its Pareto front in multi-objective mode, else its best individual).
+- `destination`: A file path, an open text file, or ``None``.
+
+**Returns**
+
+- The CSV text when ``destination`` is ``None``, else ``None``.
+
+**Raises**
+
+- `ValueError`: If the individuals mix scalar and tuple fitness, or have different numbers of genes or objectives.
+
+### `read_stats_csv`
+
+```python
+read_stats_csv(
+    source: Union[str, 'os.PathLike[str]', TextIO],
+) -> Dict[str, List[Optional[float]]]
+```
+
+Read a file written by `stats_to_csv` back as columns of floats.
+
+Empty cells become ``None``; expanded columns keep their ``name[i]`` keys.
 
 ## NSGA-III reference directions
 

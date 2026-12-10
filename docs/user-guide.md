@@ -206,6 +206,37 @@ print(len(result.stats["best_fitness"]))
 trajectory is `ga.best_fitness_history`. The full key list is in
 [configuration.md](configuration.md#statistics-keys).
 
+To analyse a run elsewhere, export it as CSV (standard library only). Tuple
+statistics of multi-objective runs become one column per objective
+(`best_fitness[0]`, `best_fitness[1]`, ...), `None` becomes an empty cell, and
+floats are written exactly. Pass a path or an open file as the second
+argument, e.g. `stats_to_csv(result, "run.csv")`; without one the CSV text is
+returned:
+
+```python
+import io
+
+from ga_engine import GeneticAlgorithm, RealRepresentation
+from ga_engine.benchmarks import sphere
+from ga_engine.export import individuals_to_csv, read_stats_csv, stats_to_csv
+
+ga = GeneticAlgorithm(20, RealRepresentation(2, (-5, 5)), sphere, rng_seed=1)
+result = ga.run(max_generations=5)
+text = stats_to_csv(result)
+print(text.splitlines()[0][:42])
+print(read_stats_csv(io.StringIO(text))["best_fitness"] == result.stats["best_fitness"])
+print(individuals_to_csv(ga.population).splitlines()[0][:22])
+```
+
+```output
+generation,best_fitness,worst_fitness,mean
+True
+gene_0,gene_1,fitness,
+```
+
+`individuals_to_csv(result)` writes the Pareto front of a multi-objective
+result (genes, `f_0`, `f_1`, ..., violation, rank, crowding distance, age).
+
 To plot convergence (matplotlib is not a dependency; install it yourself):
 
 ```python
