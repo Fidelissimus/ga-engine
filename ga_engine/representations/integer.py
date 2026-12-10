@@ -93,13 +93,9 @@ class IntegerRepresentation(Representation):
     def validate(self, individual: np.ndarray) -> bool:
         """Return whether the genome is a 1-D integer array of the right size within bounds."""
         arr = np.asarray(individual)
-        return bool(
-            arr.ndim == 1
-            and len(arr) == self.dimensions
-            and np.issubdtype(arr.dtype, np.integer)
-            and np.all(arr >= self.lower_bounds)
-            and np.all(arr <= self.upper_bounds)
-        )
+        if arr.ndim != 1 or len(arr) != self.dimensions or not np.issubdtype(arr.dtype, np.integer):
+            return False
+        return bool(((arr >= self.lower_bounds) & (arr <= self.upper_bounds)).all())
 
     def crossover(
         self,

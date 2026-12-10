@@ -152,11 +152,14 @@ class Representation(ABC):
                 f"genome must be one-dimensional with {self.dimensions} genes, "
                 f"got shape {array.shape}"
             )
-        if not self.validate(array):
+        already_valid = self.validate(array)
+        if not already_valid:
             array = self.repair(array)
         dtype = self.GENOME_DTYPE
+        cast = dtype is not None and array.dtype != dtype
         array = np.array(array, dtype=dtype, copy=True) if dtype is not None else np.array(array, copy=True)
-        if not self.validate(array):
+        # A valid genome that was only copied (no repair, no dtype change) is still valid.
+        if (not already_valid or cast) and not self.validate(array):
             raise ConfigurationError(
                 f"{type(self).__name__}.repair() failed to produce a valid genome"
             )

@@ -97,6 +97,6 @@ class BinaryRepresentation(Representation):
     def validate(self, individual: np.ndarray) -> bool:
         """Return whether the genome is 1-D, right-sized and contains only 0/1."""
         arr = np.asarray(individual)
-        return bool(
-            arr.ndim == 1 and len(arr) == self.dimensions and np.all((arr == 0) | (arr == 1))
-        )
+        if arr.ndim != 1 or len(arr) != self.dimensions:
+            return False
+        return bool(((arr == 0) | (arr == 1)).all())
