@@ -52,6 +52,7 @@ class RealRepresentation(Representation):
     SUPPORTED_MUTATIONS = frozenset({MutationMethod.GAUSSIAN, MutationMethod.POLYNOMIAL})
     DEFAULT_CROSSOVER = CrossoverMethod.SBX
     DEFAULT_MUTATION = MutationMethod.GAUSSIAN
+    DEFAULT_MUTATION_PROB = 1.0
     CROSSOVER_PARAMS = {
         CrossoverMethod.SINGLE_POINT: frozenset(),
         CrossoverMethod.TWO_POINT: frozenset(),

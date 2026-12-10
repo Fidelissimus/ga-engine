@@ -29,7 +29,7 @@ immutable settings are available as `ga.config` (a `GAConfig`).
 | Argument | Default | Description |
 | --- | --- | --- |
 | `crossover_prob` | `0.8` | Probability that a mating pair is recombined (else the children are copies of the parents). Must be in [0, 1]. |
-| `mutation_prob` | `0.1` | Probability that an *offspring* is mutated at all. In [0, 1]. |
+| `mutation_prob` | `None` | Probability that an *offspring* is mutated at all. In [0, 1]. `None` uses the representation's `DEFAULT_MUTATION_PROB`: **1.0** for real, integer and binary genomes (every offspring is mutated and each gene changes with `gene_mutation_prob`, the usual 1/n rule), **0.4** for permutations (their moves act on the whole genome, so every-offspring mutation is too disruptive), 0.1 for custom representations. |
 | `gene_mutation_prob` | `1 / dimensions` | Per-gene mutation probability once an offspring is selected for mutation. In [0, 1]. |
 | `mutation_sigma` | `0.1` | Gaussian step as a **fraction of each gene's range** (real genomes; with per-gene bounds every gene gets its own scale). Finite, ≥ 0. |
 

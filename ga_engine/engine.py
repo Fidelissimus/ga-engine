@@ -88,7 +88,11 @@ class GeneticAlgorithm:
             ``STEADY_STATE`` creates only a few offspring per generation that
             compete with the population (see ``steady_state_offspring``).
         crossover_prob: Probability a mating pair is recombined.
-        mutation_prob: Probability an offspring is mutated.
+        mutation_prob: Probability an offspring is mutated. ``None`` uses the
+            representation's ``DEFAULT_MUTATION_PROB``: 1.0 for real, integer
+            and binary genomes (each gene then mutates with
+            ``gene_mutation_prob``), 0.4 for permutations, 0.1 for custom
+            representations.
         elitism_count: Elites kept by generational replacement.
         tournament_size: Contestants per tournament.
         rng_seed: Seed for the engine's private random generator.
@@ -142,7 +146,7 @@ class GeneticAlgorithm:
         mutation_method: Optional[MutationMethod] = None,
         replacement_method: ReplacementMethod = ReplacementMethod.GENERATIONAL,
         crossover_prob: float = 0.8,
-        mutation_prob: float = 0.1,
+        mutation_prob: Optional[float] = None,
         elitism_count: int = 1,
         tournament_size: int = 3,
         rng_seed: Optional[int] = None,

@@ -48,6 +48,7 @@ class IntegerRepresentation(Representation):
     SUPPORTED_MUTATIONS = frozenset({MutationMethod.RANDOM_RESET, MutationMethod.CREEP})
     DEFAULT_CROSSOVER = CrossoverMethod.UNIFORM
     DEFAULT_MUTATION = MutationMethod.RANDOM_RESET
+    DEFAULT_MUTATION_PROB = 1.0
     CROSSOVER_PARAMS = {
         CrossoverMethod.SINGLE_POINT: frozenset(),
         CrossoverMethod.TWO_POINT: frozenset(),

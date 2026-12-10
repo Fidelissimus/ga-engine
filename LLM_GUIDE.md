@@ -419,7 +419,7 @@ the code by the test suite.
 | `mutation_method` | `None` | `None` = the genome's default; else a `MutationMethod` member |
 | `replacement_method` | `ReplacementMethod.GENERATIONAL` | `GENERATIONAL` or `STEADY_STATE` |
 | `crossover_prob` | `0.8` | Probability a pair is recombined, in [0, 1] |
-| `mutation_prob` | `0.1` | Probability an offspring is mutated, in [0, 1] |
+| `mutation_prob` | `None` | Probability an offspring is mutated, in [0, 1]. `None` = the genome's default: 1.0 for real/integer/binary (genes then mutate with `gene_mutation_prob`), 0.4 for permutations, 0.1 for custom representations |
 | `elitism_count` | `1` | Best parents preserved by generational replacement, 0..population_size |
 | `tournament_size` | `3` | Contestants per tournament, >= 1 |
 | `rng_seed` | `None` | Integer seed for reproducibility |
@@ -567,7 +567,8 @@ library logs to the `"ga_engine"` logger and never configures logging itself.
 | Unsure | Start with defaults; `population_size` 50-100 for ~10 variables; `max_generations` 200-500; `rng_seed` fixed |
 | Premature convergence | Larger population, higher `mutation_prob`, `restart_on_stagnation`, or `IslandModel` |
 | Slow convergence | Smaller population, `adaptive_mutation=True` |
-| Integer genes converge slowly | Raise `mutation_prob` (0.3-0.8); `MutationMethod.CREEP` for ordinal values, `RANDOM_RESET` for categorical. On a small integer test, the optimum was found for 15 of 30 seeds at 0.1 and 28 of 30 at 0.5 |
+| Integer genes converge slowly | Keep the default `mutation_prob` (1.0; 0.1 found the optimum of a small test for only 15 of 30 seeds, the default for 27); `MutationMethod.CREEP` for ordinal values, `RANDOM_RESET` for categorical |
+| Permutation search stalls | Keep `mutation_prob` near the default 0.4 (1.0 is worse); try `MutationMethod.INVERSION` for routing |
 | Noisy results near the optimum | `adaptive_mutation=True`, smaller `mutation_sigma`, larger SBX `eta` |
 | Objective is slow | `n_workers` (module-level function + `__main__` guard), `target_fitness`, `stagnation_generations` |
 | Objective is NumPy arithmetic | `vectorized=True` with an objective that takes the whole `(count, dimensions)` matrix and returns one value per row |

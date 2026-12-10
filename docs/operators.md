@@ -45,8 +45,9 @@ recombination that creates new values.
 
 ## Mutation
 
-Mutation is applied to an offspring with probability `mutation_prob`; the
-operator below then decides which genes change.
+Mutation is applied to an offspring with probability `mutation_prob` (by
+default 1.0 for real, integer and binary genomes and 0.4 for permutations);
+the operator below then decides which genes change.
 
 | Method | Parameters | Behaviour |
 | --- | --- | --- |
@@ -97,7 +98,7 @@ Subclass `ga_engine.Representation` and implement `random_individual`,
 `crossover`, `mutate` and `repair`; add `validate` so invalid genomes can be
 detected, and set `GENOME_DTYPE`. The optional class variables
 `SUPPORTED_CROSSOVERS`, `SUPPORTED_MUTATIONS`, `DEFAULT_CROSSOVER`,
-`DEFAULT_MUTATION`, `CROSSOVER_PARAMS` and `MUTATION_PARAMS` opt in to
+`DEFAULT_MUTATION`, `DEFAULT_MUTATION_PROB`, `CROSSOVER_PARAMS` and `MUTATION_PARAMS` opt in to
 construction-time validation and per-genome defaults. If you leave them unset,
 the engine passes its fallback method names (`SBX` / `GAUSSIAN`) to your
 `crossover` / `mutate` without validating them; your methods may simply ignore

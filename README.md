@@ -99,7 +99,6 @@ ga = GeneticAlgorithm(
     population_size=30,
     representation=IntegerRepresentation(dimensions=2, bounds=[(1, 20), (8, 128)]),
     fitness_function=cost,
-    mutation_prob=0.5,        # integer genes usually benefit from more mutation
     rng_seed=3,
 )
 result = ga.run(max_generations=60, target_fitness=0.0)

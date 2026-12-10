@@ -72,6 +72,11 @@ class Representation(ABC):
     DEFAULT_CROSSOVER: ClassVar[Optional[CrossoverMethod]] = None
     #: Mutation used when the engine is not told which one to use.
     DEFAULT_MUTATION: ClassVar[Optional[MutationMethod]] = None
+    #: Probability that an offspring is mutated when the engine's
+    #: ``mutation_prob`` is left as ``None``. Encodings whose mutation acts gene
+    #: by gene (with ``gene_mutation_prob``) do best mutating every offspring;
+    #: whole-genome moves such as swaps need a lower rate.
+    DEFAULT_MUTATION_PROB: ClassVar[float] = 0.1
     #: Accepted ``crossover_params`` keys per method (missing method = unchecked).
     CROSSOVER_PARAMS: ClassVar[Mapping[CrossoverMethod, FrozenSet[str]]] = {}
     #: Accepted ``mutation_params`` keys per method (missing method = unchecked).

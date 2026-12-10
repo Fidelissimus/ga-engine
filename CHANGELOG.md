@@ -40,6 +40,16 @@ All notable changes are documented here. The format follows
   benchmark suite improves markedly (e.g. 10-D Rastrigin median 1.88 → 0.44,
   ZDT1 hypervolume 0.39 → 0.87). Seeded runs on real genomes that use SBX (the
   default) produce different results than before.
+- The default `mutation_prob` is now `None`, resolved from the new
+  representation class attribute `DEFAULT_MUTATION_PROB`: 1.0 for real, integer
+  and binary genomes (every offspring is mutated, each gene with
+  `gene_mutation_prob`, the standard 1/n rule) and 0.4 for permutations,
+  instead of 0.1 everywhere. Custom representations keep 0.1. On the benchmark
+  suite the 10-D Rastrigin median falls from 0.44 to 0.02, OneMax-64 is solved
+  on every seed, and knapsack-40 improves from 1314 to 1416; a 25-city TSP with
+  the default swap mutation improves from a median tour of 5.29 to 4.66 over
+  10 seeds. Seeded runs that do not pass `mutation_prob` produce different
+  results than before.
 
 ### Fixed
 

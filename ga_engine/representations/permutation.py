@@ -31,6 +31,7 @@ class PermutationRepresentation(Representation):
     )
     DEFAULT_CROSSOVER = CrossoverMethod.ORDER
     DEFAULT_MUTATION = MutationMethod.SWAP
+    DEFAULT_MUTATION_PROB = 0.4
     CROSSOVER_PARAMS = {CrossoverMethod.ORDER: frozenset(), CrossoverMethod.PMX: frozenset()}
     MUTATION_PARAMS = {
         MutationMethod.SWAP: frozenset(),

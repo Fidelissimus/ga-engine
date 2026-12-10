@@ -34,6 +34,7 @@ class BinaryRepresentation(Representation):
     SUPPORTED_MUTATIONS = frozenset({MutationMethod.BIT_FLIP})
     DEFAULT_CROSSOVER = CrossoverMethod.SINGLE_POINT
     DEFAULT_MUTATION = MutationMethod.BIT_FLIP
+    DEFAULT_MUTATION_PROB = 1.0
     CROSSOVER_PARAMS = {
         CrossoverMethod.SINGLE_POINT: frozenset(),
         CrossoverMethod.TWO_POINT: frozenset(),

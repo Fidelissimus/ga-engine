@@ -246,7 +246,10 @@ def build_config(
         mutation_method=mutation_method,
         replacement_method=replacement_method,
         crossover_prob=_probability("crossover_prob", crossover_prob),
-        mutation_prob=_probability("mutation_prob", mutation_prob),
+        mutation_prob=_probability(
+            "mutation_prob",
+            representation.DEFAULT_MUTATION_PROB if mutation_prob is None else mutation_prob,
+        ),
         gene_mutation_prob=gene_probability,
         elitism_count=elites,
         tournament_size=_integer("tournament_size", tournament_size, 1),

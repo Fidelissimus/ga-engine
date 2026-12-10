@@ -6,10 +6,13 @@ import unittest
 import numpy as np
 
 from ga_engine import (
+    BinaryRepresentation,
     ConfigurationError,
     GeneticAlgorithm,
     Individual,
+    IntegerRepresentation,
     MutationMethod,
+    PermutationRepresentation,
     RealRepresentation,
     StopReason,
 )
@@ -430,7 +433,7 @@ class EngineWiringTests(unittest.TestCase):
         ga.run(max_generations=2)
         self.assertEqual((ga.mutation_prob, ga.gene_mutation_prob), (0.7, 0.3))
         self.assertEqual(ga.stats["mutation_prob"], [0.7, 0.7, 0.7])
-        self.assertEqual(ga.config.mutation_prob, 0.1)  # the constructor value is kept
+        self.assertEqual(ga.config.mutation_prob, 1.0)  # the constructor value is kept
 
     def test_mutation_setters_reject_invalid_values(self):
         ga = GeneticAlgorithm(10, RealRepresentation(2), sphere)
@@ -438,7 +441,25 @@ class EngineWiringTests(unittest.TestCase):
             for name in ("mutation_prob", "gene_mutation_prob"):
                 with self.subTest(name=name, value=value), self.assertRaises(ConfigurationError):
                     setattr(ga, name, value)
-        self.assertEqual((ga.mutation_prob, ga.gene_mutation_prob), (0.1, 0.5))
+        self.assertEqual((ga.mutation_prob, ga.gene_mutation_prob), (1.0, 0.5))
+
+    def test_default_mutation_prob_comes_from_the_representation(self):
+        class Custom(RealRepresentation):
+            DEFAULT_MUTATION_PROB = 0.25
+
+        cases = (
+            (RealRepresentation(3), 1.0),
+            (IntegerRepresentation(3, (0, 5)), 1.0),
+            (BinaryRepresentation(3), 1.0),
+            (PermutationRepresentation(5), 0.4),
+            (Custom(3), 0.25),
+        )
+        for representation, expected in cases:
+            with self.subTest(representation=type(representation).__name__):
+                ga = GeneticAlgorithm(10, representation, lambda genes: 0.0)
+                self.assertEqual((ga.config.mutation_prob, ga.mutation_prob), (expected, expected))
+        explicit = GeneticAlgorithm(10, PermutationRepresentation(5), lambda genes: 0.0, mutation_prob=0.9)
+        self.assertEqual(explicit.mutation_prob, 0.9)
 
     def test_adaptation_bounds_include_a_value_set_later(self):
         ga = GeneticAlgorithm(10, RealRepresentation(2), sphere, adaptive_mutation=True, adaptation_window=1)

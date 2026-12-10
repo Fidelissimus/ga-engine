@@ -337,7 +337,8 @@ Rules of thumb, not guarantees (genetic algorithms are stochastic and problems d
 | Converges early to a poor solution | Larger `population_size`; higher `mutation_prob`; `restart_on_stagnation`; fewer elites; the island model |
 | Converges too slowly | Smaller `population_size`; `adaptive_mutation=True`; more `crossover_prob`; more `elitism_count` |
 | Wobbles near the optimum | Smaller `mutation_sigma`; `adaptive_mutation=True`; for SBX a larger `eta` (`crossover_params={"eta": 40}`) |
-| Integer genes converge slowly | Raise `mutation_prob` (0.3-0.8) and use `CREEP` mutation for ordinal settings. On the small integer problem in the README, the optimum was found for 15 of 30 seeds at `mutation_prob=0.1` and 28 of 30 at 0.5 (`CREEP` with `max_step=6` found it for all 30 at both rates) |
+| Integer genes converge slowly | Keep the default `mutation_prob` (1.0 for integer genomes; do not lower it to 0.1) and use `CREEP` mutation for ordinal settings. On the small integer problem in the README, the optimum was found for 27 of 30 seeds with the default, 15 of 30 at `mutation_prob=0.1`, and all 30 with `CREEP` and `max_step=6` |
+| Permutation search stalls | `mutation_prob` around 0.4 (the default) works best for `SWAP` and `INVERSION`; mutating every offspring (1.0) is clearly worse on the TSP benchmark. Try `INVERSION` for routing problems |
 | Many generations without real progress | `stagnation_generations` (with `stagnation_tolerance` to ignore tiny gains) |
 
 **Adaptive mutation and restarts.** `adaptive_mutation=True` applies the 1/5
@@ -701,7 +702,10 @@ The optional class variables `SUPPORTED_CROSSOVERS`, `SUPPORTED_MUTATIONS`,
 `DEFAULT_CROSSOVER`, `DEFAULT_MUTATION`, `CROSSOVER_PARAMS` and
 `MUTATION_PARAMS` opt in to construction-time validation of operator choices. A
 representation that leaves them unset (like the one above) simply receives the
-engine's default method names, which it may ignore. Implementing `describe()`
+engine's default method names, which it may ignore. `DEFAULT_MUTATION_PROB`
+(0.1 unless overridden) is the offspring mutation probability used when the
+engine's `mutation_prob` is left as `None`: set it to 1.0 if your `mutate`
+honours the per-gene `mutation_prob` keyword. Implementing `describe()`
 (it has a sensible default) lets checkpoints verify genome compatibility.
 
 ## 16. Reproducibility
