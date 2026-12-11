@@ -76,6 +76,15 @@ NumPy is the single runtime dependency: it provides the vectorised numerics
 reproducibility guarantees are built on. `pip install -e ".[plot]"` adds
 matplotlib for the optional `ga_engine.plotting` helpers.
 
+To use a released version in another project without cloning, install it from
+GitHub by tag (or download the wheel from the
+[Releases](https://github.com/Fidelissimus/ga-engine/releases) page):
+
+```bash
+pip install "ga-engine @ git+https://github.com/Fidelissimus/ga-engine@v1.1.0"
+pip install "ga-engine[plot] @ git+https://github.com/Fidelissimus/ga-engine@v1.1.0"
+```
+
 Without installing, put the project root on `PYTHONPATH`
 (PowerShell: `$env:PYTHONPATH = "."`; bash: `export PYTHONPATH=$PWD`).
 

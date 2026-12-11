@@ -71,9 +71,9 @@ real-valued genomes (new SBX), for runs that relied on the old default
   build, twine, matplotlib).
 - GitHub Actions: `ci.yml` runs the tests on Linux, Windows and macOS for
   Python 3.10-3.14 with the latest NumPy and with NumPy 1.22.4, plus mypy, the
-  API-reference check, coverage and a package build. `release.yml` publishes to
-  PyPI (trusted publishing) when a `v*` tag matching the package version is
-  pushed.
+  API-reference check, coverage and a package build. `release.yml` creates a
+  GitHub Release with the wheel and source archive when a `v*` tag matching
+  the package version is pushed.
 - Randomised property tests (`tests/test_properties.py`, standard library
   only) cover every representation and operator over 300 random cases:
   validity, untouched inputs, seeded determinism, gene conservation of exchange

@@ -1,8 +1,6 @@
-# Publishes to PyPI when a version tag (v1.2.3) is pushed.
-#
-# One-time setup on pypi.org: add a "trusted publisher" for this repository
-# (owner Fidelissimus, repository ga-engine, workflow release.yml, environment
-# pypi). No API token is stored in GitHub.
+# Creates a GitHub Release when a version tag (v1.2.3) is pushed: builds the
+# wheel and source archive, checks the tag matches ga_engine/_version.py, and
+# attaches both files to the release with the CHANGELOG section as its notes.
 name: Release
 
 on:
@@ -32,15 +30,27 @@ jobs:
           name: dist
           path: dist/
 
-  publish:
+  release:
     needs: build
     runs-on: ubuntu-latest
-    environment: pypi
     permissions:
-      id-token: write
+      contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: dist
           path: dist/
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - name: Release notes from the CHANGELOG
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            on && index($0, "## [") == 1 { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "no CHANGELOG section for $version"; exit 1; }
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
