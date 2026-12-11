@@ -6,6 +6,27 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- `LLM_GUIDE.md` rewritten. It now opens with a model of how the library works
+  and explains its non-obvious behaviour, with the reason for each. The "common
+  mistakes" and "things that do not exist" lists are gone, and their useful facts
+  were moved to where they apply. New recipes cover mixed genomes and
+  `recommend_settings`.
+- README rewritten, with a diagram of the generation loop, a guide to choosing
+  a genome, figures drawn from real runs, and a table of measured benchmark
+  results.
+
+### Added
+
+- `tools/make_readme_figures.py` redraws the README figures in `docs/images/`
+  from seeded runs.
+
+### Fixed
+
+- The LLM guide and README described mixed genomes and plotting as
+  unavailable, and the README still said the project had no license.
+
 ## [1.1.0] - 2026-12-10
 
 Faster, better searches and many-objective support. Seeded results change for
