@@ -1,8 +1,8 @@
 # ga-engine
 
-> A modular, dependency-light (NumPy only) genetic algorithm library for Python. It optimises real, integer, binary and permutation problems, supports constraints, multi-objective optimisation (NSGA-II), parallel evaluation, an island model, and exactly-resumable checkpoints. All objectives are minimised.
+> A modular, dependency-light (NumPy only) genetic algorithm library for Python. It optimises real, integer, binary, permutation and mixed problems, supports constraints, multi-objective optimisation (NSGA-II and NSGA-III), parallel and vectorised evaluation, an island model, and exactly-resumable checkpoints. All objectives are minimised.
 
-Start with the LLM guide: it is self-contained and lists every parameter, template and common mistake.
+Start with the LLM guide: it is self-contained, explains how the library behaves, and gives the exact reference for every parameter with runnable recipes.
 
 ## Primary
 
